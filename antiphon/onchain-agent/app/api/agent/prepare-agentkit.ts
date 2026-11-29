@@ -265,6 +265,14 @@ export async function prepareAgentkitAndWalletProvider(): Promise<{
     }
   }
 
+  if (owner === undefined && walletData) {
+    if (walletData.ownerAddress) {
+      owner = walletData.ownerAddress;
+    } else if (walletData.privateKey) {
+      owner = privateKeyToAccount(walletData.privateKey as Hex);
+    }
+  }
+
   try {
     const paymasterUrl =
       process.env.PAYMASTER_URL ||
