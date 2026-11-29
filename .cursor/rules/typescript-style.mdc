@@ -1,0 +1,14 @@
+---
+description: TypeScript style for Antiphon (imports, exports, comments)
+alwaysApply: false
+globs: antiphon/**/*.{ts,tsx}
+---
+
+# TypeScript style
+
+- Imports at the top of the file. No inline imports.
+- Match the file you are editing. Do not reformat unrelated code or change ESLint config.
+- Short comments only where the next reader would otherwise misread a constraint (payment, wallet owner, schema shim).
+- `onchain-agent`: import app code via `@/`. `mcp-server`: relative imports, `.js` extensions (NodeNext).
+- Library modules use named exports. Default export only for Next.js `page`, `layout`, and `error` files.
+- Do not add mock clients, duplicate helpers, or a second implementation of discovery, x402, or Pinata.

@@ -1,0 +1,14 @@
+---
+description: Antiphon MCP server stack (stdio tools, ERC-8004, x402)
+alwaysApply: false
+globs: antiphon/mcp-server/**/*.ts
+---
+
+# mcp-server stack
+
+`@modelcontextprotocol/sdk` over stdio. Entry: `src/index.ts`. Register tools from `src/tools/*`; chain and IPFS calls live in `src/lib/*`.
+
+- Load env from `mcp-server/.env` via `dotenv` at startup. Do not read `onchain-agent/.env` from this package.
+- Tool set is discover, analyze, store, retrieve, reputation, invoke. Discover on ERC-8004 before a paid call. Do not add UI, Prisma, or Next routes here.
+- Network default is Base Sepolia (`eip155:84532`). Do not hardcode a new registry address; use `ERC8004_IDENTITY_REGISTRY` and `ERC8004_REPUTATION_REGISTRY`.
+- Same payment rule as AgentA: x402 Permit2, prices from the discovered agent card, no key material in tool results.

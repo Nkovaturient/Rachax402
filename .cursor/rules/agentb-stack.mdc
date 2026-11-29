@@ -1,0 +1,18 @@
+---
+description: AgentB x402 service stack (Express, Pinata, ports)
+alwaysApply: false
+globs: antiphon/server/**/*.js
+---
+
+# AgentB stack
+
+Express + `@x402/express` payment middleware + CDP facilitator. Pinata is the IPFS backend.
+
+| Service | File | Port | Price |
+|---|---|---|---|
+| DataAnalyzer | `agentB-server.js` | `8001` (`PROVIDER_PORT`) | $0.01 USDC `POST /analyze` |
+| IpfsStorage | `pinata-server.js` | `8000` | $0.10 `POST /upload`, $0.005 `GET /retrieve` |
+
+- Flow stays 402 → client `X-Payment` → facilitator verify/settle → handler. Do not skip the middleware or settle inside the handler.
+- Local dev is what AgentA calls when `npm run dev` (`localhost:8000` / `8001`). Keep `/health` on each service.
+- CORS must expose `PAYMENT-REQUIRED`, `PAYMENT-RESPONSE`, and `X-PAYMENT-RESPONSE`.

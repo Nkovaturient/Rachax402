@@ -1,0 +1,14 @@
+---
+description: TypeScript language rules for Antiphon agents and MCP
+alwaysApply: false
+globs: antiphon/**/*.{ts,tsx}
+---
+
+# TypeScript language
+
+- ESM. Keep strict typing. `unknown` at boundaries; narrow before use.
+- `any` only at the AgentKit tool-schema boundary (`sanitizeAgentKitTools`). Do not spread it.
+- `switch` on a union or enum ends with a `never` check in `default`.
+- Async failures: log with a stable prefix (`[AgentA]`, `[domain-metrics]`), then return `NextResponse` or rethrow. Empty `catch` is not allowed.
+- Never return private keys, CDP secrets, JWTs, or raw `AGENT_A_PRIVATE_KEY` material in tool output or API JSON.
+- Next.js `app/**/route.ts` may export only HTTP handlers (`GET`, `POST`, …) and route config. No custom names like `GET_BY_ID`.

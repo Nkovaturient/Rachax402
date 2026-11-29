@@ -1,0 +1,12 @@
+---
+description: AgentB server JavaScript style (ESM, Express)
+alwaysApply: false
+globs: antiphon/server/**/*.js
+---
+
+# AgentB JavaScript
+
+- ESM (`import` / `export`). Leave these files as JavaScript; do not convert a server to TypeScript unless asked.
+- Imports and `dotenv.config()` at the top. Single quotes, as in `agentB-server.js` and `pinata-server.js`.
+- One process per service file. Do not merge storage and analyzer into one listener.
+- Log with a short prefix. Do not print secrets, facilitator keys, or full payment headers.

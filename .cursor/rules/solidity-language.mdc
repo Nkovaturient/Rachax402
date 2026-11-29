@@ -1,0 +1,13 @@
+---
+description: Solidity language rules for ERC-8004 registries
+alwaysApply: false
+globs: antiphon/contracts/**/*.sol
+---
+
+# Solidity language
+
+- `// SPDX-License-Identifier: MIT` and `pragma solidity 0.8.34;` (match `foundry.toml` `solc_version`). Do not float the pragma.
+- Custom errors (`error NotOwner();`). Do not add `require("string")` for new checks.
+- NatSpec on the contract and on external/public functions that change fees, ownership, or registry wiring.
+- Validate addresses, CID length, and capability tags before state writes. Revert with the existing error type when one already fits.
+- No inline assembly unless a current function already uses it for the same purpose.

@@ -1,0 +1,14 @@
+---
+description: Foundry stack and deployment boundaries for ERC-8004
+alwaysApply: false
+globs: antiphon/contracts/**/*.sol
+---
+
+# Solidity stack
+
+Foundry project: `antiphon/contracts/rachax402`. Sources in `src/`, deploy scripts in `script/`, unit tests in `test/unit/`, fuzz tests in `test/fuzz/`.
+
+- Contracts: `AgentIdentityRegistry`, `AgentReputationRegistry`. Mocks stay under `src/mock/` and `test/mock/`.
+- Testnet addresses used by the app are Base Sepolia: identity `0x1352abA587fFbbC398d7ecAEA31e2948D3aFE4Fb`, reputation `0x3FdD300147940a35F32AdF6De36b3358DA682B5c`. Do not change those in app env or docs unless the user is deploying a replacement.
+- Mainnet wiring (fee, treasury, `setReputationRegistry`) is explicit in NatSpec. Do not copy testnet keys or RPC URLs into scripts.
+- Run Foundry only when the user asks. Prefer the existing test layout over a new harness.

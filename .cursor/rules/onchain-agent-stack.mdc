@@ -1,0 +1,20 @@
+---
+description: Antiphon onchain-agent stack (Next.js, AgentKit, x402, SDG)
+alwaysApply: false
+globs: antiphon/onchain-agent/**/*.{ts,tsx}
+---
+
+# onchain-agent stack
+
+Next.js 16 App Router, AI SDK v5 (`streamText`), Prisma, Supabase auth, `@sentry/nextjs`. Agent route: `app/api/agent/route.ts` (`maxDuration = 300`).
+
+| Agent | Tools | Must not |
+|---|---|---|
+| AgentA (`agenta`) | AgentKit + ERC-8004 + x402 + Pinata | Put file bytes or base64 in the model context |
+| SDG (`sdg-01`…`sdg-17`) | Shared research toolkit only | Receive on-chain, x402, or AgentKit payment tools |
+
+- Wallet: `CdpSmartWalletProvider` `owner` comes from `CDP_OWNER_ADDRESS` / `WALLET_DATA_JSON` / `wallet_data.txt`, not from whatever address `CDP_WALLET_SECRET` implies. Smart wallet stays `CDP_SMART_WALLET_ADDRESS`.
+- One-time Permit2: `ensurePermit2Approval()` in `prepare-agentkit.ts`. Do not add a second approval path.
+- Files: bytes live in `file-context.ts`. Tools take `filename` only.
+- Tracing: `SessionCapture` → Sentry spans + `SessionLog`. Do not commit `sessions/`. Entire sync is git at the Rachax402 root (`entire` remote), not an API key.
+- Admin metrics and session APIs stay behind `isAdmin()` / `ADMIN_EMAILS`.
