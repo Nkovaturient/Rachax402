@@ -78,3 +78,20 @@ model AgentTurnMetric {
   @@index([agentSlug, createdAt])
   @@index([releaseId])
 }
+
+model SessionLog {
+  id                 String   @id @default(cuid())
+  conversationId     String
+  agentSlug          String
+  releaseId          String
+  sentryTraceId      String?
+  entireCheckpointId String?
+  entireOriginUrl    String?
+  events             Json     // SessionEvent[]
+  metrics            Json     // SessionMetrics
+  createdAt          DateTime @default(now())
+
+  @@index([conversationId])
+  @@index([agentSlug, createdAt])
+  @@index([sentryTraceId])
+}

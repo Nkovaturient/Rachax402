@@ -19,6 +19,9 @@ package-lock.json
 
 # misc
 .DS_Store
+
+# Runtime agent session dumps (canonical: SessionLog DB + Sentry; Entire via CLI hooks)
+/sessions/
 *.pem
 
 # debug

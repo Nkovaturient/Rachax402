@@ -1,0 +1,8 @@
+# Entire.io — track .entire/settings.json + hooks config; not local overrides
+.entire/settings.local.json
+.entire/tmp/
+.entire/metadata/
+.entire/logs/
+.entire/redactors/local/
+
+.DS_Store

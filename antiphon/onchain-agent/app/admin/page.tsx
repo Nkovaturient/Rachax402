@@ -30,6 +30,25 @@ interface MetricsResponse {
   since: string;
 }
 
+interface SessionLog {
+  id: string;
+  conversationId: string;
+  agentSlug: string;
+  sentryTraceId: string | null;
+  entireCheckpointId: string | null;
+  entireOriginUrl: string | null;
+  metrics: {
+    totalDurationMs: number;
+    toolCallCount: number;
+  };
+  createdAt: string;
+}
+
+interface SessionsResponse {
+  sessions: SessionLog[];
+  total: number;
+}
+
 function KpiCard({ label, value }: { label: string; value: string }) {
   return (
     <GlassPanel variant="card" className="p-3 min-w-[120px] flex-1">
@@ -49,14 +68,20 @@ function ms(n: number) {
 
 export default function AdminPage() {
   const [data, setData] = useState<MetricsResponse | null>(null);
+  const [sessions, setSessions] = useState<SessionsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rolling, setRolling] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/admin/metrics")
-      .then((r) => r.json())
-      .then(setData)
-      .catch(() => setError("Failed to load metrics"));
+    Promise.all([
+      fetch("/api/admin/metrics").then((r) => r.json()),
+      fetch("/api/admin/sessions?limit=10").then((r) => r.json()),
+    ])
+      .then(([metricsData, sessionsData]) => {
+        setData(metricsData);
+        setSessions(sessionsData);
+      })
+      .catch(() => setError("Failed to load data"));
   }, []);
 
   async function rollback(agentSlug: string, version: number) {
@@ -165,6 +190,78 @@ export default function AdminPage() {
               </tbody>
             </table>
           </div>
+        )}
+      </section>
+
+      {/* Recent Sessions */}
+      <section>
+        <h2 className="label-caps text-muted text-[10px] mb-3">Recent Sessions (Unified Tracing)</h2>
+        {sessions && sessions.sessions.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs font-mono border-collapse">
+              <thead>
+                <tr className="text-muted text-[10px] uppercase">
+                  <th className="text-left py-1 pr-4">Agent</th>
+                  <th className="text-left py-1 pr-4">Time</th>
+                  <th className="text-right py-1 pr-4">Duration</th>
+                  <th className="text-right py-1 pr-4">Tools</th>
+                  <th className="text-left py-1 pr-4">Sentry</th>
+                  <th className="text-left py-1">Entire</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sessions.sessions.map((s) => (
+                  <tr key={s.id} className="border-t border-white/5">
+                    <td className="py-1.5 pr-4 text-[#8b5cf6]">{s.agentSlug}</td>
+                    <td className="py-1.5 pr-4 text-primary">
+                      {new Date(s.createdAt).toLocaleString('en-US', { 
+                        month: 'short', 
+                        day: 'numeric', 
+                        hour: '2-digit', 
+                        minute: '2-digit' 
+                      })}
+                    </td>
+                    <td className="text-right py-1.5 pr-4 text-primary">
+                      {ms(s.metrics.totalDurationMs)}
+                    </td>
+                    <td className="text-right py-1.5 pr-4 text-primary">
+                      {s.metrics.toolCallCount}
+                    </td>
+                    <td className="py-1.5 pr-4">
+                      {s.sentryTraceId ? (
+                        <a
+                          href={`${sentryUrl}/performance/trace/${s.sentryTraceId}/`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[10px] text-[#10b981] underline"
+                        >
+                          View Trace
+                        </a>
+                      ) : (
+                        <span className="text-muted text-[10px]">—</span>
+                      )}
+                    </td>
+                    <td className="py-1.5">
+                      {s.entireOriginUrl || s.entireCheckpointId ? (
+                        <a
+                          href={s.entireOriginUrl || `https://entire.io/rachax402/antiphon/session/${s.entireCheckpointId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[10px] text-[#8b5cf6] underline"
+                        >
+                          View Session
+                        </a>
+                      ) : (
+                        <span className="text-muted text-[10px]">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-xs text-muted">No sessions recorded yet.</p>
         )}
       </section>
 

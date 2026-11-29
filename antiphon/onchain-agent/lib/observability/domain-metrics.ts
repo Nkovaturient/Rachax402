@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma.client";
 import { isSdgSlug } from "@/lib/data/registry";
+import { CapturedSession } from "@/lib/tracing/session-capture";
 
 const SDG_BRIEF_SECTIONS = ["Findings", "Citations", "Limits", "Actors", "Verify"];
 const URL_RE = /https?:\/\/[^\s)>"]+/g;
@@ -17,6 +18,7 @@ export interface DomainMetricsInput {
   durationMs: number;
   toolResults: CollectedToolResult[];
   assistantText: string;
+  capturedSession?: CapturedSession;
 }
 
 function countToolErrors(results: CollectedToolResult[]): {
@@ -90,7 +92,7 @@ function scoreSdgBrief(assistantText: string, results: CollectedToolResult[]): {
 }
 
 export async function persistTurnMetric(input: DomainMetricsInput): Promise<void> {
-  const { conversationId, agentSlug, releaseId, durationMs, toolResults, assistantText } = input;
+  const { conversationId, agentSlug, releaseId, durationMs, toolResults, assistantText, capturedSession } = input;
 
   // Suppress if private key leaked — log for ops, do not silence the rest of the pipeline
   if (KEY_RE.test(assistantText)) {
@@ -117,6 +119,7 @@ export async function persistTurnMetric(input: DomainMetricsInput): Promise<void
     x402Usdc = x402.usdc;
   }
 
+  // Persist AgentTurnMetric
   await prisma.agentTurnMetric.create({
     data: {
       conversationId,
@@ -133,4 +136,22 @@ export async function persistTurnMetric(input: DomainMetricsInput): Promise<void
       escalated,
     },
   });
+
+  // Persist SessionLog if capturedSession is provided
+  if (capturedSession) {
+    await prisma.sessionLog.create({
+      data: {
+        conversationId,
+        agentSlug,
+        releaseId,
+        sentryTraceId: capturedSession.sentryTraceId,
+        entireCheckpointId: capturedSession.entireCheckpointId,
+        entireOriginUrl: null, // Will be updated after Entire commit completes
+        events: capturedSession.events as any,
+        metrics: capturedSession.metrics as any,
+      },
+    }).catch((err) => {
+      console.error("[domain-metrics] SessionLog write failed:", err);
+    });
+  }
 }

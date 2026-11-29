@@ -231,10 +231,46 @@ AgentA (smart wallet)                  agentB-server          CDP Facilitator
 
 ## LLMOps
 
-### Observability
-Agent runs are traced via [Sentry AI Agents](https://docs.sentry.io/ai/monitoring/agents/dashboards/) — each `agentSlug` appears as a named agent with tool spans, token usage, latency, and cost. No separate trace storage is needed.
+### Unified tracing (Sentry + Entire)
 
-Set `SENTRY_DSN` (and `NEXT_PUBLIC_SENTRY_DSN`) to enable. Leave unset to disable silently.
+Every agent turn flows through `SessionCapture` (`lib/tracing/session-capture.ts`): tool calls, timing, and errors are recorded once, then emitted to Sentry (live ops) and Entire (session replay).
+
+```
+POST /api/agent → SessionCapture.startSession()
+  → per-tool Sentry spans + SessionEvent log
+  → stream completes → AgentTurnMetric + SessionLog (Postgres)
+  → optional: sessions/*.md + git push entire (Entire checkpoints)
+```
+
+| Layer | Purpose | Where to look |
+|-------|---------|---------------|
+| **Sentry** | Latency, tool spans, tokens, errors, AI Agents dashboard | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` → [AI Agents](https://docs.sentry.io/ai/monitoring/agents/dashboards/) |
+| **Entire** | Prompt/tool/decision checkpoints tied to git; Cursor session hooks | CLI + remote `/et/<project>/<repo>` → [entire.io](https://entire.io) → Sessions / Commits |
+| **Postgres** | Per-turn KPIs + session index | `SessionLog`, `AgentTurnMetric` |
+| **Admin** | 7-day KPIs, recent sessions, trace links | `/admin` (`ADMIN_EMAILS`) |
+
+| Signal | AgentA | SDG |
+|--------|--------|-----|
+| Sentry attrs | `x402.*`, `erc8004.reputation_posted` | `sdg.citations_found`, `sdg.brief_sections` |
+| Domain metrics | `x402Success`, `x402Usdc` | `briefComplete`, `citationCount`, `escalated` |
+
+**Sentry (required for production tracing)**
+
+| Variable | Notes |
+|----------|--------|
+| `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` | Unset = tracing off (no-op) |
+| `NEXT_PUBLIC_SENTRY_ORG_URL` | “Sentry AI Agents →” link on `/admin` |
+
+**Entire**
+
+| Step | Command (from repo root `Rachax402/`) |
+|------|----------------------------------------|
+| Login | `entire login` |
+| Remote | `entire repo remote add entire /et/matrixx/antiphon` |
+| Hooks | `entire enable --agent cursor --yes --checkpoint-push-remote entire` |
+| Push | `git push origin main` · `git push entire main` |
+
+App runtime also writes `antiphon/onchain-agent/sessions/<sessionId>.md` per run.
 
 ### Prompt & model versioning
 Every agent turn is tagged with a release (`AgentRelease` table). On first run, v1 is auto-seeded. To roll back:
@@ -256,9 +292,7 @@ One `AgentTurnMetric` row is written per turn after the stream closes:
 | `errorCategories` | tool error breakdown | tool error breakdown |
 
 ### Admin panel
-`/admin` — protected by `ADMIN_EMAILS` env var (comma-separated Supabase emails).
-
-Shows 7-day KPIs for AgentA (x402 success, USDC) and all SDG agents (brief quality, citations, escalations), per-slug error rate and p95 latency, and release rollback controls. Links out to Sentry for trace drill-down.
+`/admin` (`ADMIN_EMAILS`): AgentA + SDG KPIs, release rollback, **Recent Sessions** (duration, tool count, Sentry trace + Entire session links).
 
 ### Eval harness
 

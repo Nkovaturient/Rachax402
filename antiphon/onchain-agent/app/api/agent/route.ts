@@ -24,14 +24,13 @@ import {
   persistAssistantMessage,
 } from "@/lib/conversations";
 import { persistTurnMetric } from "@/lib/observability/domain-metrics";
+import { SessionCapture } from "@/lib/tracing/session-capture";
+import { commitSession } from "@/lib/tracing/entire-client";
 
 export const maxDuration = 300;
 
 export async function POST(req: Request) {
-  return Sentry.startSpan(
-    { op: "gen_ai.invoke_agent", name: "invoke_agent rachax402" },
-    () => _handlePost(req),
-  );
+  return _handlePost(req);
 }
 
 async function _handlePost(req: Request) {
@@ -142,6 +141,14 @@ async function _handlePost(req: Request) {
     let assistantText = "";
     const collectedToolResults: { toolName: string; result: unknown }[] = [];
 
+    // Initialize session capture for unified tracing
+    const sessionCapture = new SessionCapture(
+      agentSlug,
+      conversation.id,
+      agent.releaseId,
+    );
+    sessionCapture.startSession();
+
     const result = streamText({
       model: agent.model,
       system: agent.system,
@@ -192,6 +199,9 @@ async function _handlePost(req: Request) {
               const name = (part as { toolName?: string }).toolName ?? "tool";
               console.log(`[AgentA +${elapsed}s] → tool: ${name}`);
               enqueue(`b:${JSON.stringify({ toolName: name })}\n`);
+              
+              // Record tool call in session capture
+              sessionCapture.recordToolCall(name);
             } else if (part.type === "tool-call") {
               const name = (part as { toolName?: string }).toolName ?? "tool";
               console.log(`[AgentA +${elapsed}s] ▶ tool-call: ${name}`);
@@ -207,8 +217,14 @@ async function _handlePost(req: Request) {
               console.log(`[AgentA +${elapsed}s] ← ${name}: ${snippet}`);
               collectedToolResults.push({ toolName: name, result: output });
               enqueue(`a:${JSON.stringify({ toolName: name, result: output })}\n`);
+              
+              // Record tool result in session capture
+              const toolDuration = Date.now() - t0;
+              sessionCapture.recordToolResult(name, output, toolDuration);
             } else if (part.type === "error") {
-              console.error(`[AgentA +${elapsed}s] error:`, (part as { error?: unknown }).error);
+              const error = (part as { error?: unknown }).error;
+              console.error(`[AgentA +${elapsed}s] error:`, error);
+              sessionCapture.recordError(error instanceof Error ? error : String(error));
             } else if (!["tool-input-delta", "source"].includes(part.type)) {
               console.log(`[AgentA +${elapsed}s] ${part.type}`);
             }
@@ -220,6 +236,17 @@ async function _handlePost(req: Request) {
             await persistAssistantMessage(conversation.id, final);
           }
 
+          // Complete session capture
+          const capturedSession = await sessionCapture.completeSession(final);
+
+          commitSession(capturedSession)
+            .then((checkpoint) => {
+              if (checkpoint.error) {
+                console.warn("[entire] Session file not saved:", checkpoint.error);
+              }
+            })
+            .catch((err) => console.error("[entire] Session save error:", err));
+
           persistTurnMetric({
             conversationId: conversation.id,
             agentSlug,
@@ -227,6 +254,7 @@ async function _handlePost(req: Request) {
             durationMs: Date.now() - t0,
             toolResults: collectedToolResults,
             assistantText: final,
+            capturedSession, // Pass session for SessionLog persistence
           }).catch((err) => console.error("[domain-metrics] write failed:", err));
         } catch (err) {
           console.error("[AgentA] stream error:", err);
