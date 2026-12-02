@@ -165,9 +165,12 @@ REPUTATION_REGISTRY_DEPLOYMENT_TX_HASH=0x8d838194a700bb36723804d918df19359a8e540
 |---|---|
 | `/src/AgentIdentityRegistry.sol` | Agent registration, CID storage, capability-tag discovery |
 | `/src/AgentReputationRegistry.sol` | Ratings, reputation scores, rate limiting |
+| `/src/AgentTreasuryGuard.sol` | On-chain DeFi & treasury policy guardrails (per-tx cap, approval threshold, 24h limit, slippage cap, router allowlist) |
 | `/test/AgentIdentityRegistry.t.sol` | Unit tests for Identity contract |
 | `/test/AgentReputationRegistry.t.sol` | Unit tests for Reputation contract |
+| `/test/unit/AgentTreasuryGuard.t.sol` | Unit & fuzz tests for AgentTreasuryGuard |
 | `/script/Deploy.s.sol` | Deploys both contracts in order (recommended) |
+| `/script/DeployHedera.s.sol` | Deploys Identity, Reputation, and AgentTreasuryGuard on Hedera Testnet (296) / Mainnet (295) |
 | `/script/DeployAgentIdentityRegistry.s.sol` | Standalone Identity deploy |
 | `/script/DeployAgentReputationRegistry.s.sol` | Standalone Reputation deploy (reads `AGENT_IDENTITY_REGISTRY` from env) |
 
@@ -403,6 +406,19 @@ ERC8004_IDENTITY_REGISTRY            = 0x2Ad463E1f6783e610504A1027D6AdE8b2DcF10b
 ERC8004_REPUTATION_REGISTRY          = 0x96EE446A832b7AdcF598C4B2340131f622677c25
 IDENTITY_REGISTRY_DEPLOYMENT_TX      = https://basescan.org/address/0x2Ad463E1f6783e610504A1027D6AdE8b2DcF10b2
 REPUTATION_REGISTRY_DEPLOYMENT_TX    = https://basescan.org/address/0x96EE446A832b7AdcF598C4B2340131f622677c25
+```
+
+---
+
+## Hedera Deployment (`AgentIdentityRegistry`, `AgentReputationRegistry`, `AgentTreasuryGuard`)
+
+`AgentTreasuryGuard.sol` enforces on-chain autonomous DeFi guardrails on Hedera (per-transaction spend cap, human-approval threshold, rolling UTC-day spend limit, slippage ceiling in bps, and allowlisted SaucerSwap V1/V2 + WHBAR routers) while emitting `ActionApproved`, `ActionRejected`, and `ActionExecuted` events for HashScan and HCS verification.
+
+- **Dry-run & Broadcast on Hedera Testnet (Chain ID 296) / Mainnet (Chain ID 295):**
+```bash
+cd antiphon/contracts/rachax402
+forge test --match-contract AgentTreasuryGuardTest -vvv
+forge script script/DeployHedera.s.sol:DeployHedera --rpc-url $HEDERA_TESTNET_RPC_URL --private-key $HEDERA_PRIVATE_KEY --broadcast -vvvv
 ```
 
 ---
