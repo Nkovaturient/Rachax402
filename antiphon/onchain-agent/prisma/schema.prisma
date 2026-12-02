@@ -95,3 +95,53 @@ model SessionLog {
   @@index([agentSlug, createdAt])
   @@index([sentryTraceId])
 }
+
+model LedgerEntry {
+  id                  String   @id @default(cuid())
+  type                String   // "REVENUE" | "COST"
+  category            String   // "x402_inbound" | "inference" | "subcontract" | "gas" | "data"
+  counterparty        String?
+  endpoint            String?
+  amountUsd           Float
+  amountHbar          Float?
+  tokenSymbol         String   @default("HBAR")
+  network             String   @default("hedera:testnet")
+  txId                String?
+  hashScanUrl         String?
+  hcsTopicId          String?
+  hcsSequenceNumber   Int?
+  hcsConsensusTime    String?
+  metadata            Json?
+  createdAt           DateTime @default(now())
+
+  @@index([type, createdAt])
+  @@index([category, createdAt])
+  @@index([hcsTopicId, hcsSequenceNumber])
+}
+
+model DefiDecision {
+  id                  String   @id @default(cuid())
+  strategyTag         String   // e.g. "SAUCERSWAP_DCA_HBAR_USDC" | "TREASURY_REBALANCE"
+  actionType          String   // "SWAP" | "HOLD" | "REBALANCE" | "GUARD_TEST"
+  targetRouter        String
+  amountWei           String
+  amountHbar          Float
+  slippageBps         Int
+  guardAllowed        Boolean
+  guardReason         String   // "APPROVED" | "EXCEEDS_MAX_TX_CAP" | "EXCEEDS_APPROVAL_THRESHOLD" | ...
+  signalSummary       String   @db.Text
+  reasoning           String   @db.Text
+  marketSnapshot      Json
+  txHash              String?
+  hashScanUrl         String?
+  hcsTopicId          String?
+  hcsSequenceNumber   Int?
+  hcsConsensusTime    String?
+  network             String   @default("hedera:testnet")
+  createdAt           DateTime @default(now())
+
+  @@index([guardAllowed, createdAt])
+  @@index([strategyTag, createdAt])
+  @@index([hcsTopicId, hcsSequenceNumber])
+}
+

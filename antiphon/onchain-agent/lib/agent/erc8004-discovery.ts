@@ -1,15 +1,22 @@
 /**
- * Shared ERC-8004 service discovery (used by AgentA tools + SDG delegate).
+ * Shared ERC-8004 service discovery (used by AgentA tools + SDG delegate + Hedera Agentic Markets).
  */
 
 import { createPublicClient, http, type Address } from "viem";
 import {
   CDP_NETWORK_BASE_MAINNET,
   CDP_NETWORK_BASE_SEPOLIA,
+  NETWORK_HEDERA_MAINNET,
+  NETWORK_HEDERA_TESTNET,
   defaultPublicRpc,
-  normalizeCdpNetworkId,
+  isHederaMainnet,
+  isHederaNetwork,
   viemChainForCdpNetwork,
 } from "@/app/api/agent/network-config";
+import {
+  HEDERA_MAINNET_CONTRACTS,
+  HEDERA_TESTNET_CONTRACTS,
+} from "@/lib/hedera/client";
 import { ipfsGatewayUrl } from "@/lib/ipfs-gateway";
 import { AgentIdentityABI as MainnetIdentityABI } from "@/app/ABI/mainnet/AgentIdentityABI.js";
 import { AgentReputationABI as MainnetReputationABI } from "@/app/ABI/mainnet/AgentReputationABI.js";
@@ -32,6 +39,11 @@ export const LEGACY_CAPABILITY_ALIASES: Record<
   analyze: { tag: "csv-analysis", routePath: "/analyze", pricingKey: "baseRate" },
   store: { tag: "file-storage", routePath: "/upload", pricingKey: "upload" },
   retrieve: { tag: "file-storage", routePath: "/retrieve", pricingKey: "retrieve" },
+  "market-signal": {
+    tag: "market-signal",
+    routePath: "/signal",
+    pricingKey: "signal",
+  },
 };
 
 const IS_DEV = process.env.NODE_ENV !== "production";
@@ -55,6 +67,12 @@ type AgentCard = {
   };
 };
 
+export type DiscoveryMode =
+  | "base-mainnet"
+  | "base-sepolia"
+  | "hedera-testnet"
+  | "hedera-mainnet";
+
 export type DiscoveryResult =
   | { found: false; error: string }
   | {
@@ -70,33 +88,69 @@ export type DiscoveryResult =
       cardCID: string;
       routes: Array<{ method: string; path: string; price?: string }>;
       routePath: string;
+      networkMode?: DiscoveryMode;
     };
 
-function resolveMode(networkIdFromWallet?: string): "mainnet" | "testnet" {
+export function resolveDiscoveryMode(networkIdFromWallet?: string): DiscoveryMode {
+  if (networkIdFromWallet && isHederaNetwork(networkIdFromWallet)) {
+    return isHederaMainnet(networkIdFromWallet)
+      ? "hedera-mainnet"
+      : "hedera-testnet";
+  }
+
   const env = process.env.ERC8004_NETWORK?.toLowerCase();
-  if (env === "mainnet") return "mainnet";
-  if (env === "testnet") return "testnet";
+  if (env === "hedera" || env === "hedera-testnet" || env === "hedera:testnet") {
+    return "hedera-testnet";
+  }
+  if (env === "hedera-mainnet" || env === "hedera:mainnet") {
+    return "hedera-mainnet";
+  }
+  if (env === "mainnet" || env === "base-mainnet") return "base-mainnet";
+  if (env === "testnet" || env === "base-sepolia") return "base-sepolia";
 
   const nid = (
     networkIdFromWallet ||
     process.env.NETWORK_ID ||
     "base-sepolia"
   ).toLowerCase();
-  if (nid === "base-sepolia") return "testnet";
-  if (nid === "base-mainnet" || nid === "base") return "mainnet";
+  if (isHederaNetwork(nid)) {
+    return isHederaMainnet(nid) ? "hedera-mainnet" : "hedera-testnet";
+  }
+  if (nid === "base-sepolia") return "base-sepolia";
+  if (nid === "base-mainnet" || nid === "base") return "base-mainnet";
 
   const reg = (process.env.ERC8004_IDENTITY_REGISTRY || "").toLowerCase();
-  if (reg === DEFAULT_IDENTITY_MAINNET.toLowerCase()) return "mainnet";
-  return "testnet";
+  if (reg === HEDERA_TESTNET_CONTRACTS.identityRegistry.toLowerCase()) {
+    return "hedera-testnet";
+  }
+  if (reg === DEFAULT_IDENTITY_MAINNET.toLowerCase()) return "base-mainnet";
+  return "base-sepolia";
 }
 
-function registryAddresses(mode: "mainnet" | "testnet") {
+function registryAddresses(mode: DiscoveryMode): {
+  identity: Address;
+  reputation: Address;
+} {
+  if (mode === "hedera-testnet") {
+    return {
+      identity: HEDERA_TESTNET_CONTRACTS.identityRegistry,
+      reputation: HEDERA_TESTNET_CONTRACTS.reputationRegistry,
+    };
+  }
+  if (mode === "hedera-mainnet") {
+    return {
+      identity: HEDERA_MAINNET_CONTRACTS.identityRegistry,
+      reputation: HEDERA_MAINNET_CONTRACTS.reputationRegistry,
+    };
+  }
   const identity =
     (process.env.ERC8004_IDENTITY_REGISTRY as Address | undefined) ||
-    (mode === "mainnet" ? DEFAULT_IDENTITY_MAINNET : DEFAULT_IDENTITY_SEPOLIA);
+    (mode === "base-mainnet" ? DEFAULT_IDENTITY_MAINNET : DEFAULT_IDENTITY_SEPOLIA);
   const reputation =
     (process.env.ERC8004_REPUTATION_REGISTRY as Address | undefined) ||
-    (mode === "mainnet" ? DEFAULT_REPUTATION_MAINNET : DEFAULT_REPUTATION_SEPOLIA);
+    (mode === "base-mainnet"
+      ? DEFAULT_REPUTATION_MAINNET
+      : DEFAULT_REPUTATION_SEPOLIA);
   return { identity, reputation };
 }
 
@@ -106,7 +160,10 @@ function resolveRouteFromCard(
   pricingKey?: string,
 ): { endpoint: string; price: number; routePath: string } {
   const cardEndpoint = (card.endpoint ?? "").replace(/\/$/, "");
-  const baseUrl = cardEndpoint.replace(/\/(upload|analyze|retrieve|query)$/, "");
+  const baseUrl = cardEndpoint.replace(
+    /\/(upload|analyze|retrieve|query|signal)$/,
+    "",
+  );
   const routes = card.x402?.routes ?? [];
   const matched = routePath
     ? routes.find((r) => r.path === routePath)
@@ -135,7 +192,10 @@ export async function verifyServiceHealth(endpoint: string): Promise<{
   error?: string;
 }> {
   try {
-    const origin = endpoint.replace(/\/(upload|analyze|retrieve|query).*$/, "");
+    const origin = endpoint.replace(
+      /\/(upload|analyze|retrieve|query|signal).*$/,
+      "",
+    );
     const healthUrl = `${origin.replace(/\/$/, "")}/health`;
     const res = await fetch(healthUrl, { signal: AbortSignal.timeout(8000) });
     const body = (await res.json().catch(() => ({}))) as { service?: string };
@@ -156,21 +216,34 @@ export async function discoverOnChainService(
   networkIdFromWallet?: string,
   routePath?: string,
 ): Promise<DiscoveryResult> {
-  const mode = resolveMode(networkIdFromWallet);
-  const { identity: IDENTITY_REGISTRY } = registryAddresses(mode);
-  const IDENTITY_ABI =
-    mode === "mainnet" ? MainnetIdentityABI : TestnetIdentityABI;
-  const REPUTATION_ABI =
-    mode === "mainnet" ? MainnetReputationABI : TestnetReputationABI;
-  const { reputation: REPUTATION_REGISTRY } = registryAddresses(mode);
+  const mode = resolveDiscoveryMode(networkIdFromWallet);
+  const isHedera = mode === "hedera-testnet" || mode === "hedera-mainnet";
+  const usesPaginatedV2Abi = mode === "base-mainnet" || isHedera;
+
+  const { identity: IDENTITY_REGISTRY, reputation: REPUTATION_REGISTRY } =
+    registryAddresses(mode);
+  const IDENTITY_ABI = usesPaginatedV2Abi
+    ? MainnetIdentityABI
+    : TestnetIdentityABI;
+  const REPUTATION_ABI = usesPaginatedV2Abi
+    ? MainnetReputationABI
+    : TestnetReputationABI;
 
   const registryNetworkId =
-    mode === "mainnet" ? CDP_NETWORK_BASE_MAINNET : CDP_NETWORK_BASE_SEPOLIA;
+    mode === "hedera-mainnet"
+      ? NETWORK_HEDERA_MAINNET
+      : mode === "hedera-testnet"
+        ? NETWORK_HEDERA_TESTNET
+        : mode === "base-mainnet"
+          ? CDP_NETWORK_BASE_MAINNET
+          : CDP_NETWORK_BASE_SEPOLIA;
+
   const chain = viemChainForCdpNetwork(registryNetworkId);
-  const RPC_URL =
-    process.env.BASE_RPC_URL ||
-    process.env.RPC_URL ||
-    defaultPublicRpc(registryNetworkId);
+  const RPC_URL = isHedera
+    ? defaultPublicRpc(registryNetworkId)
+    : process.env.BASE_RPC_URL ||
+      process.env.RPC_URL ||
+      defaultPublicRpc(registryNetworkId);
 
   const publicClient = createPublicClient({ transport: http(RPC_URL), chain });
 
@@ -178,7 +251,7 @@ export async function discoverOnChainService(
   const tag = alias?.tag ?? capabilityInput;
 
   let agents: Address[];
-  if (mode === "mainnet") {
+  if (usesPaginatedV2Abi) {
     const [page] = (await publicClient.readContract({
       address: IDENTITY_REGISTRY,
       abi: IDENTITY_ABI,
@@ -206,7 +279,10 @@ export async function discoverOnChainService(
   }
 
   if (!agents?.length) {
-    return { found: false, error: `No agents registered for capability: ${tag}` };
+    return {
+      found: false,
+      error: `No agents registered for capability: ${tag} on ${mode}`,
+    };
   }
 
   const withRep = await Promise.all(
@@ -218,7 +294,11 @@ export async function discoverOnChainService(
           functionName: "getReputationScore",
           args: [addr],
         })) as [bigint, bigint];
-        return { addr, score: Number(score) / 100, totalRatings: Number(totalRatings) };
+        return {
+          addr,
+          score: Number(score) / 100,
+          totalRatings: Number(totalRatings),
+        };
       } catch {
         return { addr, score: 0, totalRatings: 0 };
       }
@@ -265,6 +345,7 @@ export async function discoverOnChainService(
       cardCID,
       routes: card.x402?.routes ?? [],
       routePath: rp,
+      networkMode: mode,
     };
   }
 
@@ -292,6 +373,7 @@ export async function discoverOnChainService(
     cardCID,
     routes: [],
     routePath: suffix,
+    networkMode: mode,
   };
 }
 
@@ -310,6 +392,7 @@ export function formatDiscoveryJson(result: DiscoveryResult): string {
     capability: result.capability,
     routes: result.routes,
     cardCID: result.cardCID,
+    networkMode: result.networkMode,
     logLine: `Service: ${result.serviceName}\nEndpoint: ${result.endpoint}\nPrice: $${result.price} USDC`,
   });
 }
