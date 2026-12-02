@@ -414,11 +414,19 @@ REPUTATION_REGISTRY_DEPLOYMENT_TX    = https://basescan.org/address/0x96EE446A83
 
 `AgentTreasuryGuard.sol` enforces on-chain autonomous DeFi guardrails on Hedera (per-transaction spend cap, human-approval threshold, rolling UTC-day spend limit, slippage ceiling in bps, and allowlisted SaucerSwap V1/V2 + WHBAR routers) while emitting `ActionApproved`, `ActionRejected`, and `ActionExecuted` events for HashScan and HCS verification.
 
+| Contract / Action | Hedera Testnet (`Chain ID 296`) Address / Tx | HashScan / Sourcify Link |
+|---|---|---|
+| `AgentIdentityRegistry` | `0x469e747e4bEe661989DC7b1C988E0fBC87d5826d` | [HashScan](https://hashscan.io/testnet/contract/0x469e747e4bEe661989DC7b1C988E0fBC87d5826d) · [Sourcify Exact Match](https://sourcify.dev/server/v2/contract/296/0x469e747e4bEe661989DC7b1C988E0fBC87d5826d) |
+| `AgentReputationRegistry` | `0xdaB66B53c1041Ac60cD238beAe885f8741415025` | [HashScan](https://hashscan.io/testnet/contract/0xdaB66B53c1041Ac60cD238beAe885f8741415025) · [Sourcify Exact Match](https://sourcify.dev/server/v2/contract/296/0xdaB66B53c1041Ac60cD238beAe885f8741415025) |
+| `AgentTreasuryGuard` | `0xd5392b8E9713a48eF8029AD44b1ffFc6B903D0c6` | [HashScan](https://hashscan.io/testnet/contract/0xd5392b8E9713a48eF8029AD44b1ffFc6B903D0c6) · [Sourcify Exact Match](https://sourcify.dev/server/v2/contract/296/0xd5392b8E9713a48eF8029AD44b1ffFc6B903D0c6) |
+| Guard Allowed (`ActionApproved`) | `0x12dbe3cfb12114e55316279319e4ad8c9c0ad60e68055efe04bc64593d177feb` | [HashScan Tx](https://hashscan.io/testnet/transaction/0x12dbe3cfb12114e55316279319e4ad8c9c0ad60e68055efe04bc64593d177feb) |
+| Guard Blocked (`ActionRejected`) | `0x3ba14561c278795b5e5e0b1c63e29a861a6225d8bfdf59c0ce0eddba5ad55e20` | [HashScan Tx](https://hashscan.io/testnet/transaction/0x3ba14561c278795b5e5e0b1c63e29a861a6225d8bfdf59c0ce0eddba5ad55e20) |
+
 - **Dry-run & Broadcast on Hedera Testnet (Chain ID 296) / Mainnet (Chain ID 295):**
 ```bash
 cd antiphon/contracts/rachax402
 forge test --match-contract AgentTreasuryGuardTest -vvv
-forge script script/DeployHedera.s.sol:DeployHedera --rpc-url $HEDERA_TESTNET_RPC_URL --private-key $HEDERA_PRIVATE_KEY --broadcast -vvvv
+forge script script/DeployHedera.s.sol:DeployHedera --rpc-url $HEDERA_TESTNET_RPC_URL --private-key $HEDERA_PRIVATE_KEY --broadcast --legacy --slow -vvv
 ```
 
 ---
