@@ -17,15 +17,9 @@
     "@ai-sdk/anthropic": "^2.0.67",
     "@ai-sdk/openai": "^2.0.106",
     "@coinbase/agentkit": "latest",
-    "@coinbase/agentkit-langchain": "latest",
     "@coinbase/agentkit-vercel-ai-sdk": "latest",
-    "@coinbase/x402": "latest",
-    "@langchain/core": "^0.3.19",
-    "@langchain/langgraph": "^0.2.21",
-    "@langchain/openai": "^0.3.14",
     "@prisma/client": "^6.19.3",
-    "@sentry/nextjs": "^10.57.0",
-    "@solana/web3.js": "^1.98.0",
+    "@sentry/nextjs": "^10.78.0",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.106.1",
     "@tailwindcss/typography": "^0.5.19",
@@ -59,6 +53,7 @@
     "typescript": "^5.1.0"
   },
   "overrides": {
-    "multiformats": "^13.4.2"
+    "multiformats": "^13.4.2",
+    "@solana/kit": "^8.6.0"
   }
 }
