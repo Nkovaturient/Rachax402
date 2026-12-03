@@ -11,6 +11,12 @@ Paid rails, quoted side by side on every endpoint:
 
 If Blocky402 does not advertise `hedera:testnet` at boot, that process drops the Hedera rail and keeps serving Base; `/health` reports which rails are live and the facilitator's fee-payer. AgentA still refuses Hedera payments until the next slice — the Hedera rail is proven with `npm run x402:hedera`.
 
+Hedera setup (one time, testnet; run from `antiphon/server`):
+
+- `npm run hedera:accounts` — creates AgentA (operator), AgentB and Pinata, funded from `HEDERA_ACCOUNT_ID`. Keys are written only to `.env.hedera.generated` (gitignored, mode 600); copy them into `.env`, then delete the file.
+- `npm run hedera:topic` — creates the audit topic: admin key = AgentA, submit key = any one of AgentA / AgentB / Pinata. `-- --announce` posts the contract addresses after a deploy; `-- --dry-run` rehearses either command.
+- The scripts refuse the retired accounts, topic and keys. Vercel needs `AGENT_B_HEDERA_ACCOUNT_ID` (analyzer) and `PINATA_HEDERA_ACCOUNT_ID` (storage) only; keep private keys off Vercel.
+
 ---
 
 ## Services

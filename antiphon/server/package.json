@@ -10,7 +10,9 @@
     "dev:both": "concurrently \"node pinata-server.js\" \"node agentB-server.js\"",
     "start": "node pinata-server.js",
     "test": "node test-client.js",
-    "x402:hedera": "node scripts/hedera-paid-request.js"
+    "x402:hedera": "node scripts/hedera-paid-request.js",
+    "hedera:accounts": "node scripts/create-hedera-accounts.js",
+    "hedera:topic": "node scripts/setup-hedera.js"
   },
   "keywords": [
     "x402",

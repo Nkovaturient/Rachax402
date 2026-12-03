@@ -1,5 +1,7 @@
 node_modules/
 .env
+# Hedera keys written by server/scripts/create-hedera-accounts.js
+.env.hedera*
 data/
 dist/
 .DS_Store
