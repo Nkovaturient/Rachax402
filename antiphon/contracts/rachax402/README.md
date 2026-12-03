@@ -414,22 +414,23 @@ REPUTATION_REGISTRY_DEPLOYMENT_TX    = https://basescan.org/address/0x96EE446A83
 
 `AgentTreasuryGuard.sol` enforces on-chain autonomous DeFi guardrails on Hedera (per-transaction spend cap, human-approval threshold, rolling UTC-day spend limit, slippage ceiling in bps, and allowlisted SaucerSwap V1/V2 + WHBAR routers) while emitting `ActionApproved`, `ActionRejected`, and `ActionExecuted` events for HashScan and HCS verification.
 
-The app header **Hedera Testnet** reads these registries and HCS topic `0.0.11703950`. AgentA `0.0.4528625`. AgentB `0.0.11703949`. Hedera Mainnet is not deployed.
+The app header **Hedera Testnet** reads these registries and the HCS audit topic. Hedera Mainnet is not deployed.
 
-| Contract / Action | Hedera Testnet (`Chain ID 296`) Address / Tx | HashScan / Sourcify Link |
-|---|---|---|
-| `AgentIdentityRegistry` | `0x469e747e4bEe661989DC7b1C988E0fBC87d5826d` | [HashScan](https://hashscan.io/testnet/contract/0x469e747e4bEe661989DC7b1C988E0fBC87d5826d) · [Sourcify Exact Match](https://sourcify.dev/server/v2/contract/296/0x469e747e4bEe661989DC7b1C988E0fBC87d5826d) |
-| `AgentReputationRegistry` | `0xdaB66B53c1041Ac60cD238beAe885f8741415025` | [HashScan](https://hashscan.io/testnet/contract/0xdaB66B53c1041Ac60cD238beAe885f8741415025) · [Sourcify Exact Match](https://sourcify.dev/server/v2/contract/296/0xdaB66B53c1041Ac60cD238beAe885f8741415025) |
-| `AgentTreasuryGuard` | `0xd5392b8E9713a48eF8029AD44b1ffFc6B903D0c6` | [HashScan](https://hashscan.io/testnet/contract/0xd5392b8E9713a48eF8029AD44b1ffFc6B903D0c6) · [Sourcify Exact Match](https://sourcify.dev/server/v2/contract/296/0xd5392b8E9713a48eF8029AD44b1ffFc6B903D0c6) |
-| Guard Allowed (`ActionApproved`) | `0x12dbe3cfb12114e55316279319e4ad8c9c0ad60e68055efe04bc64593d177feb` | [HashScan Tx](https://hashscan.io/testnet/transaction/0x12dbe3cfb12114e55316279319e4ad8c9c0ad60e68055efe04bc64593d177feb) |
-| Guard Blocked (`ActionRejected`) | `0x3ba14561c278795b5e5e0b1c63e29a861a6225d8bfdf59c0ce0eddba5ad55e20` | [HashScan Tx](https://hashscan.io/testnet/transaction/0x3ba14561c278795b5e5e0b1c63e29a861a6225d8bfdf59c0ce0eddba5ad55e20) |
+**Status: redeploy pending.** The first testnet deployment is retired. Do not use it:
 
-- **Dry-run & Broadcast on Hedera Testnet (Chain ID 296) / Mainnet (Chain ID 295):**
+- Its owner and operator key was published in git history, so anyone could administer it.
+- It was configured in weibars (1 HBAR = 1e18), but the Hedera EVM counts tinybars (1 HBAR = 1e8). Registration and rating could never be paid, and the guard caps never bound.
+- Retired addresses, for reference only: identity `0x469e…826d`, reputation `0xdaB6…5025`, guard `0xd539…D0c6`.
+
+**Units.** On Hedera, `msg.value` and balances inside contracts are tinybars. The contracts keep their `*Wei` names; read them as tinybars. Only the JSON-RPC relay (Hashio) speaks weibars. `DeployHedera.s.sol` takes `*_TINYBARS` env values (defaults: fee 0.01 HBAR, stake 0.05 HBAR, guard 10 / 50 / 5 HBAR per tx / day / approval) and rejects weibar-scale values.
+
+- **Test, then deploy on Hedera Testnet (Chain ID 296) / Mainnet (Chain ID 295).** The deployer is the key in `HEDERA_PRIVATE_KEY` and becomes owner of all three contracts, so it must be the new AgentA key:
 ```bash
 cd antiphon/contracts/rachax402
-forge test --match-contract AgentTreasuryGuardTest -vvv
+forge test --offline
 forge script script/DeployHedera.s.sol:DeployHedera --rpc-url $HEDERA_TESTNET_RPC_URL --private-key $HEDERA_PRIVATE_KEY --broadcast --legacy --slow -vvv
 ```
+- After deploying: record the three addresses here, copy them into the `.env` files, then run `npm run hedera:topic -- --announce` in `antiphon/server`.
 
 ---
 
