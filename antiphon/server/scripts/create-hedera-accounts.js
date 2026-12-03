@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Creates fresh ECDSA accounts on Hedera TESTNET: AgentA (operator), AgentB and Pinata.
+ * Creates fresh ECDSA accounts on Hedera TESTNET: AgentA (operator), AgentB, Pinata and the Guard admin.
  *
  */
 import fs from "node:fs";
@@ -32,10 +32,12 @@ Funding comes from HEDERA_ACCOUNT_ID / HEDERA_PRIVATE_KEY in antiphon/server/.en
 
 Options:
   --dry-run          Rehearse: build the transactions offline, send nothing, write nothing.
-  --roles a,b,c      Accounts to create: agentA,agentB,pinata (default: all three).
+  --roles a,b,c      Accounts to create: agentA,agentB,pinata,guardAdmin (default: all four).
+                     Already have the first three? Add only the Guard admin: --roles guardAdmin
   --agent-a-hbar N   Initial HBAR for AgentA (default 60).
   --agent-b-hbar N   Initial HBAR for AgentB (default 20).
   --pinata-hbar N    Initial HBAR for Pinata (default 10).
+  --guard-admin-hbar N  Initial HBAR for the Guard admin (default 80: about 60 to deploy, 20 for the Guard treasury).
   --out PATH         Key file (default antiphon/server/.env.hedera.generated). Never overwrites.
   --help             Show this text.
 
@@ -64,7 +66,12 @@ function makePlan(args) {
   if (wanted.length === 0) throw new CliError("--roles is empty.");
   if (new Set(wanted).size !== wanted.length) throw new CliError("--roles lists the same role twice.");
 
-  const flagFor = { agentA: "--agent-a-hbar", agentB: "--agent-b-hbar", pinata: "--pinata-hbar" };
+  const flagFor = {
+    agentA: "--agent-a-hbar",
+    agentB: "--agent-b-hbar",
+    pinata: "--pinata-hbar",
+    guardAdmin: "--guard-admin-hbar",
+  };
   return ROLES.filter((role) => wanted.includes(role.id)).map((role) => ({
     role,
     hbar: parseHbar(args[flagFor[role.id].slice(2)], role.defaultHbar, flagFor[role.id]),
@@ -135,7 +142,7 @@ async function main() {
   loadEnv();
   const args = parseArgs(process.argv.slice(2), {
     flags: ["dry-run", "help"],
-    values: ["roles", "agent-a-hbar", "agent-b-hbar", "pinata-hbar", "out"],
+    values: ["roles", "agent-a-hbar", "agent-b-hbar", "pinata-hbar", "guard-admin-hbar", "out"],
   });
   if (args.help) return void console.log(USAGE);
   requireTestnet();
@@ -188,13 +195,14 @@ async function main() {
       const ok = await verifyOnMirror(entry);
       const evm = `0x${entry.privateKey.publicKey.toEvmAddress()}`;
       const status = ok === true ? "key + EVM alias verified" : ok === false ? "MISMATCH, do not use" : "not indexed yet (re-check on HashScan)";
-      console.log(`  ${entry.role.id.padEnd(7)} ${entry.accountId}  ${evm}  [${status}]`);
-      console.log(`          ${HASHSCAN}/account/${entry.accountId}`);
+      console.log(`  ${entry.role.id.padEnd(10)} ${entry.accountId}  ${evm}  [${status}]`);
+      console.log(`             ${HASHSCAN}/account/${entry.accountId}`);
     }
 
     console.log(`
 Next:
   1. Open ${path.relative(process.cwd(), outPath) || outPath} in an editor, copy the lines into the .env files, then delete it.
+     The Guard admin lines (GUARD_ADMIN_*) go only into contracts/rachax402/.env, unchanged, for the deploy.
   2. npm run hedera:topic
 `);
   } finally {

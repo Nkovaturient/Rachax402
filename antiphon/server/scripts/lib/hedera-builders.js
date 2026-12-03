@@ -12,12 +12,12 @@ export const NETWORK_CAIP2 = "hedera:testnet";
 export const TOPIC_MEMO = "Antiphon x402 & DeFi audit ledger";
 export const HCS_MAX_MESSAGE_BYTES = 1024;
 
-// The three identities, the env names each one is written under, and a testnet HBAR budget.
+// The four identities, the env names each one is written under, and a testnet HBAR budget.
 // Env names are explicit about "HEDERA" so they cannot collide with the Base AGENT_B_PRIVATE_KEY.
 export const ROLES = [
   {
     id: "agentA",
-    label: "AgentA: operator, topic admin, contract deployer",
+    label: "AgentA: operator (hot key), Guard operator, topic admin",
     defaultHbar: 60,
     vars: { id: "HEDERA_ACCOUNT_ID", key: "HEDERA_PRIVATE_KEY" },
   },
@@ -33,12 +33,20 @@ export const ROLES = [
     defaultHbar: 10,
     vars: { id: "PINATA_HEDERA_ACCOUNT_ID", key: "PINATA_HEDERA_PRIVATE_KEY" },
   },
+  {
+    // The Guard rejects an owner that is also its operator, so this must not be AgentA's key.
+    // It deploys the contracts (about 60 HBAR of gas), owns the Guard, and receives the swapped tokens.
+    id: "guardAdmin",
+    label: "Guard admin: Guard owner, contract deployer, swap recipient (cold: never on a server or Vercel)",
+    defaultHbar: 80,
+    vars: { id: "GUARD_ADMIN_ACCOUNT_ID", key: "GUARD_ADMIN_PRIVATE_KEY" },
+  },
 ];
 
 /**
  * ECDSA key + EVM alias, so one key works for HAPI and for EVM tooling (viem, Foundry, Hashio).
- * maxAutomaticTokenAssociations = -1 (unlimited) lets the account receive HTS USDC (0.0.429274)
- * with no manual association step, and stops junk tokens from filling a limited slot table.
+ * maxAutomaticTokenAssociations = -1 (unlimited) lets the account receive HTS USDC (0.0.429274, and the
+ * Guard's swap USDC 0.0.5449) with no manual association step, and stops junk tokens from filling a slot table.
  */
 export function buildAccountCreateTx(role, privateKey, hbar) {
   return new AccountCreateTransaction()
