@@ -62,7 +62,7 @@ Header control → cookie `antiphon-network` → AgentA tools. Env `NETWORK_ID` 
 | Selection | What runs |
 |---|---|
 | Base Sepolia / Base | CDP smart wallet, ERC-8004 on that chain, Permit2 x402 |
-| Hedera Testnet | Hedera registries `0x469e…5826d` / `0xdaB6…5025`, Mirror Node account + HCS `0.0.11703950`. No Permit2 payments |
+| Hedera Testnet | AgentA pays native HBAR over x402 (capped, allowlisted), reads its Mirror Node account and the HCS topic `0.0.11713126`. Registries pending redeploy. No Permit2 |
 | Hedera Mainnet | Disabled until `NEXT_PUBLIC_HEDERA_MAINNET_READY=true` |
 
 ```bash
@@ -243,6 +243,14 @@ AgentA (smart wallet)                  agentB-server          CDP Facilitator
       │                                      │     TransferFrom()    │
       │◀──── 200 + analysis result ──────────│                       │
 ```
+
+### On Hedera (native HBAR)
+
+- Same 402 → pay → retry loop, signed with `@x402/hedera` in `lib/agent/x402-hedera.ts`. Blocky402 settles and pays the network fee.
+- Checked before anything is signed: HBAR only · payee allowlist (`AGENT_B_HEDERA_ACCOUNT_ID`, `PINATA_HEDERA_ACCOUNT_ID`, or `HEDERA_X402_ALLOWED_PAYEES`) · `HEDERA_X402_MAX_HBAR` per payment · `HEDERA_X402_TURN_BUDGET_HBAR` per turn (both default 5). A refusal says why; `readHederaPayerPolicy` shows the limits.
+- Each settled payment is a `COST` row on the HCS topic, and the tool result carries the HashScan links.
+- Needs `HEDERA_ACCOUNT_ID` + `HEDERA_PRIVATE_KEY` for AgentA (`npm run hedera:accounts` in `../server`). No fallback ids: retired accounts are refused.
+- `npm test` runs the payer against a local mock 402 server with a throwaway key (nothing spent).
 
 ## LLMOps
 

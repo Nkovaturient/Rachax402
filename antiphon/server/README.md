@@ -9,7 +9,7 @@ Paid rails, quoted side by side on every endpoint:
 - **Base USDC** — CDP / x402.org facilitator, Permit2. Existing rail, unchanged.
 - **Hedera Testnet** — native HBAR via **Blocky402** (`https://api.testnet.blocky402.com`). Fixed quotes (no live rate on the payment path, so the 402 and the retry always agree): `0.2 HBAR` analyze · `2 HBAR` upload · `0.1 HBAR` retrieve. HTS USDC (`0.0.429274`) is quoted too when `HEDERA_HTS_USDC_ENABLED=1`.
 
-If Blocky402 does not advertise `hedera:testnet` at boot, that process drops the Hedera rail and keeps serving Base; `/health` reports which rails are live and the facilitator's fee-payer. AgentA still refuses Hedera payments until the next slice — the Hedera rail is proven with `npm run x402:hedera`.
+If Blocky402 does not advertise `hedera:testnet` at boot, that process drops the Hedera rail and keeps serving Base; `/health` reports which rails are live and the facilitator's fee-payer. AgentA pays this rail from chat (`../onchain-agent`: payee allowlist plus HBAR caps); `npm run x402:hedera` proves it without the agent.
 
 Hedera setup (one time, testnet; run from `antiphon/server`):
 

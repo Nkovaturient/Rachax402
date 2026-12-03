@@ -62,18 +62,23 @@ flowchart LR
 The header switch writes cookie `antiphon-network`. It overrides `NETWORK_ID` for AgentA. `NETWORK_ID` is the fallback when the cookie is absent.
 
 - **Base Sepolia / Base** — ERC-8004 discovery and Permit2 x402 on that chain.
-- **Hedera Testnet** — discovery on the Hedera registries, live Mirror Node reads of account `0.0.4528625` and HCS topic `0.0.11703950`, and **paid x402 settlement in native HBAR via Blocky402**. Fixed quotes: `0.2 HBAR` analyze · `2 HBAR` upload · `0.1 HBAR` retrieve (HTS USDC optional). AgentA's own paid calls switch over in the next slice; prove the rails today with `cd antiphon/server && npm run x402:hedera`.
+- **Hedera Testnet** — AgentA pays in **native HBAR over x402** (Blocky402) from its own account `0.0.11713092`.
+  - Fixed quotes: `0.2 HBAR` analyze · `2 HBAR` upload · `0.1 HBAR` retrieve.
+  - Guards: HBAR only, payee allowlist (AgentB, Pinata), 5 HBAR per payment and per turn (`HEDERA_X402_*`).
+  - Every settled payment is a `COST` row on the HCS audit topic [`0.0.11713126`](https://hashscan.io/testnet/topic/0.0.11713126).
+  - ERC-8004 registries are being redeployed in tinybar units: until then give AgentA the service URL. Hedera reputation waits for the redeploy.
+  - Prove the rails without the agent: `cd antiphon/server && npm run x402:hedera`.
 - **Hedera Mainnet** — shown, disabled, until `NEXT_PUBLIC_HEDERA_MAINNET_READY=true`.
 
 ### Run Hedera Testnet
 
 ```bash
 cd antiphon/onchain-agent
-cp .env.example .env   # HEDERA_ACCOUNT_ID, HEDERA_HCS_TOPIC_ID, registry addresses
+cp .env.example .env   # HEDERA_ACCOUNT_ID + KEY, HEDERA_HCS_TOPIC_ID, AGENT_B_ / PINATA_HEDERA_ACCOUNT_ID
 npm install && npm run dev
 ```
 
-Open `/agent/agenta`, choose **Hedera Testnet**, ask AgentA to discover a capability or read the HCS topic. HashScan: [topic 0.0.11703950](https://hashscan.io/testnet/topic/0.0.11703950).
+New accounts and topic: `npm run hedera:accounts`, then `npm run hedera:topic` (in `antiphon/server`). Open `/agent/agenta`, choose **Hedera Testnet**, ask AgentA to analyze a CSV or read the HCS topic. HashScan: [topic 0.0.11713126](https://hashscan.io/testnet/topic/0.0.11713126).
 
 ---
 
