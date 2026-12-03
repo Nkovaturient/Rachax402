@@ -6,6 +6,7 @@ import {DeployHedera} from "../../script/DeployHedera.s.sol";
 import {AgentIdentityRegistry} from "../../src/AgentIdentityRegistry.sol";
 import {AgentReputationRegistry} from "../../src/AgentReputationRegistry.sol";
 import {AgentTreasuryGuard} from "../../src/AgentTreasuryGuard.sol";
+import {MockToken, MockRouterV1} from "../mock/MockSwap.sol";
 
 /// Swaps the script's environment hooks for in-memory maps. Tests never call vm.setEnv, which is
 /// process-global and would leak into tests that run in parallel.
@@ -59,13 +60,21 @@ contract DeployHederaTest is Test {
     uint256 internal constant HBAR = 1e8; // tinybars
     string internal constant CID = "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi";
 
+    // SaucerSwap V2 SwapRouter (testnet 0.0.1414040): the Guard speaks only the V1 interface, so it stays off the list.
+    address internal constant TESTNET_V2_ROUTER = 0x0000000000000000000000000000000000159398;
+    // 0.0.429274, the x402 USDC: it has no SaucerSwap pool, so it is not a swap token either.
+    address internal constant TESTNET_X402_USDC = 0x0000000000000000000000000000000000068cDa;
+
     DeployHederaHarness internal h;
     address internal deployer;
+    address internal agentA;
 
     function setUp() public {
         vm.chainId(296);
         h = new DeployHederaHarness();
         deployer = makeAddr("deployer");
+        agentA = makeAddr("agentA");
+        h.setAddressEnv("AGENT_OPERATOR_ADDRESS", agentA);
     }
 
     // Defaults
@@ -79,7 +88,9 @@ contract DeployHederaTest is Test {
         assertEq(c.guardDailyLimit, 50 * HBAR, "50 HBAR");
         assertEq(c.guardApprovalThreshold, 5 * HBAR, "5 HBAR");
         assertEq(c.guardMaxSlippageBps, 200);
-        assertEq(c.operator, deployer);
+        assertEq(c.operator, agentA);
+        assertEq(c.swapRecipient, address(0), "recipient defaults to the Guard's own default, the deployer");
+        assertEq(c.guardOwner, address(0), "no owner hand-off unless asked");
     }
 
     /// Regression for the original bug: with weibar defaults, registerAgent needed 1e16 tinybars.
@@ -107,7 +118,7 @@ contract DeployHederaTest is Test {
     /// Regression: with weibar caps a 6 HBAR spend sailed under the 5 HBAR approval threshold.
     function test_guardCapsBindAtHbarScale() public {
         (,, AgentTreasuryGuard guard) = h.deploy(h.loadConfig(deployer));
-        address router = guard.SAUCERSWAP_V1_ROUTER();
+        address router = h.TESTNET_SWAP_ROUTER();
 
         (bool ok, string memory why) = guard.checkActionPolicy(router, 5 * HBAR, 0);
         assertTrue(ok);
@@ -186,12 +197,37 @@ contract DeployHederaTest is Test {
         assertEq(c.minRaterStake, (5 * HBAR) / 100);
     }
 
-    function test_operatorDefaultsToDeployerAndCanBeOverridden() public {
-        assertEq(h.loadConfig(deployer).operator, deployer);
+    // Roles: the agent trades, the deployer owns, and the two are never the same key.
 
-        address agentA = makeAddr("agentA");
-        h.setAddressEnv("AGENT_OPERATOR_ADDRESS", agentA);
-        assertEq(h.loadConfig(deployer).operator, agentA);
+    function test_operatorIsRequired() public {
+        DeployHederaHarness fresh = new DeployHederaHarness();
+        vm.expectRevert(DeployHedera.MissingOperator.selector);
+        fresh.loadConfig(deployer);
+
+        fresh.setAddressEnv("AGENT_OPERATOR_ADDRESS", address(0));
+        vm.expectRevert(DeployHedera.MissingOperator.selector);
+        fresh.loadConfig(deployer);
+    }
+
+    /// The original bug: the operator defaulted to the deployer, so the agent owned its own limits.
+    function test_operatorCannotBeTheDeployer() public {
+        h.setAddressEnv("AGENT_OPERATOR_ADDRESS", deployer);
+        vm.expectRevert(abi.encodeWithSelector(DeployHedera.OperatorIsOwner.selector, deployer));
+        h.loadConfig(deployer);
+    }
+
+    function test_ownerHandoffCannotGoToTheOperator() public {
+        h.setAddressEnv("GUARD_OWNER_ADDRESS", agentA);
+        vm.expectRevert(abi.encodeWithSelector(DeployHedera.OperatorIsOwner.selector, agentA));
+        h.loadConfig(deployer);
+    }
+
+    /// The script check is backed by the contract: the account that really deploys cannot be the operator either.
+    function test_theGuardItselfRefusesAnOperatorEqualToItsDeployer() public {
+        DeployHedera.Config memory c = h.loadConfig(deployer);
+        c.operator = address(h); // the harness is what deploys (and so owns) the Guard in this test
+        vm.expectRevert(AgentTreasuryGuard.OperatorIsOwner.selector);
+        h.deploy(c);
     }
 
     function test_rejectsNonHederaChains() public {
@@ -216,33 +252,123 @@ contract DeployHederaTest is Test {
         assertEq(rep.minRaterStakeWei(), c.minRaterStake);
         assertEq(rep.maxUniqueRatersPerTargetPeriod(), c.maxUniqueRatersPerPeriod);
 
-        assertEq(guard.agentOperator(), deployer);
+        assertEq(guard.agentOperator(), agentA);
         assertEq(guard.maxTxAmountWei(), c.guardMaxTx);
         assertEq(guard.dailySpendLimitWei(), c.guardDailyLimit);
         assertEq(guard.approvalThresholdWei(), c.guardApprovalThreshold);
         assertEq(guard.maxSlippageBps(), c.guardMaxSlippageBps);
 
-        assertTrue(guard.isAllowedRouter(guard.SAUCERSWAP_V1_ROUTER()));
-        assertTrue(guard.isAllowedRouter(guard.SAUCERSWAP_V2_ROUTER()));
-        assertTrue(guard.isAllowedRouter(guard.WHBAR_TOKEN()));
-        assertTrue(guard.isAllowedRouter(h.HEDERA_TESTNET_USDC()));
-        assertFalse(guard.isAllowedRouter(h.HEDERA_MAINNET_USDC()));
+        // Routers are routers and tokens are tokens: no token is a call target.
+        assertTrue(guard.isAllowedRouter(h.TESTNET_SWAP_ROUTER()));
+        assertFalse(guard.isAllowedRouter(h.TESTNET_WHBAR()));
+        assertFalse(guard.isAllowedRouter(h.TESTNET_SWAP_USDC()));
+        assertFalse(guard.isAllowedRouter(TESTNET_V2_ROUTER), "the V1-only Guard keeps V2 off the list");
+        assertTrue(guard.isAllowedToken(h.TESTNET_WHBAR()));
+        assertTrue(guard.isAllowedToken(h.TESTNET_SWAP_USDC()));
+        assertFalse(guard.isAllowedToken(TESTNET_X402_USDC));
+        assertFalse(guard.isAllowedToken(h.TESTNET_SWAP_ROUTER()));
 
-        // One owner for all three contracts, and the public handles match what was returned.
+        // Not the mainnet ids.
+        assertFalse(guard.isAllowedRouter(h.MAINNET_SWAP_ROUTER()));
+        assertFalse(guard.isAllowedToken(h.MAINNET_WHBAR()));
+        assertFalse(guard.isAllowedToken(h.MAINNET_SWAP_USDC()));
+
+        // The deployer owns everything; the recipient defaults to that owner; nothing is pending.
         assertEq(id.owner(), address(h));
         assertEq(rep.owner(), address(h));
         assertEq(guard.owner(), address(h));
+        assertEq(guard.swapRecipient(), address(h));
+        assertEq(guard.pendingOwner(), address(0));
         assertEq(address(h.identityRegistry()), address(id));
         assertEq(address(h.reputationRegistry()), address(rep));
         assertEq(address(h.treasuryGuard()), address(guard));
     }
 
-    function test_mainnetWiring() public {
+    /// Regression: the old script allowlisted the TESTNET ids on mainnet too, where 0.0.19264 and 0.0.1414040
+    /// are plain accounts, so the Guard could have sent them HBAR.
+    function test_mainnetWiringUsesMainnetIdsOnly() public {
         vm.chainId(295);
         (,, AgentTreasuryGuard guard) = h.deploy(h.loadConfig(deployer));
 
-        assertTrue(guard.isAllowedRouter(h.HEDERA_MAINNET_USDC()));
-        assertFalse(guard.isAllowedRouter(h.HEDERA_TESTNET_USDC()));
-        assertTrue(guard.isAllowedRouter(guard.SAUCERSWAP_V1_ROUTER()));
+        assertTrue(guard.isAllowedRouter(h.MAINNET_SWAP_ROUTER()));
+        assertTrue(guard.isAllowedToken(h.MAINNET_WHBAR()));
+        assertTrue(guard.isAllowedToken(h.MAINNET_SWAP_USDC()));
+        assertFalse(guard.isAllowedRouter(h.MAINNET_WHBAR()));
+        assertFalse(guard.isAllowedRouter(h.MAINNET_SWAP_USDC()));
+
+        assertFalse(guard.isAllowedRouter(h.TESTNET_SWAP_ROUTER()), "0.0.19264 is a plain account on mainnet");
+        assertFalse(guard.isAllowedRouter(TESTNET_V2_ROUTER), "0.0.1414040 is a plain account on mainnet");
+        assertFalse(guard.isAllowedToken(h.TESTNET_WHBAR()));
+        assertFalse(guard.isAllowedToken(h.TESTNET_SWAP_USDC()));
+    }
+
+    function test_recipientAndOwnerHandoffAreAppliedWhenSet() public {
+        address treasury = makeAddr("treasury");
+        address safe = makeAddr("safe");
+        h.setAddressEnv("GUARD_SWAP_RECIPIENT", treasury);
+        h.setAddressEnv("GUARD_OWNER_ADDRESS", safe);
+
+        (,, AgentTreasuryGuard guard) = h.deploy(h.loadConfig(deployer));
+
+        assertEq(guard.swapRecipient(), treasury);
+        assertEq(guard.owner(), address(h), "two-step: the deployer stays owner until the Safe accepts");
+        assertEq(guard.pendingOwner(), safe);
+
+        vm.prank(safe);
+        guard.acceptOwnership();
+        assertEq(guard.owner(), safe);
+    }
+
+    /// `runGuardOnly` is for redeploying a changed Guard without resetting the registries.
+    function test_deployGuardAloneLeavesTheRegistriesUntouched() public {
+        AgentTreasuryGuard guard = h.deployGuard(h.loadConfig(deployer));
+
+        assertEq(address(h.treasuryGuard()), address(guard));
+        assertEq(address(h.identityRegistry()), address(0));
+        assertEq(address(h.reputationRegistry()), address(0));
+        assertEq(guard.agentOperator(), agentA);
+        assertTrue(guard.isAllowedRouter(h.TESTNET_SWAP_ROUTER()));
+    }
+
+    /// The configuration the script produces can actually run the demo swap: a router and tokens at the real
+    /// testnet ids, with the Guard funded, swapping HBAR for USDC to the owner-set recipient.
+    function test_theScriptsGuardCanRunASwapAtTheRealTestnetIds() public {
+        MockToken usdc = new MockToken();
+        MockRouterV1 mockRouter = new MockRouterV1(MockToken(h.TESTNET_SWAP_USDC()));
+        vm.etch(h.TESTNET_SWAP_USDC(), address(usdc).code);
+        vm.etch(h.TESTNET_SWAP_ROUTER(), address(mockRouter).code);
+        MockRouterV1(h.TESTNET_SWAP_ROUTER()).setRate(2_519_031, 1e8);
+
+        address treasury = makeAddr("treasury");
+        h.setAddressEnv("GUARD_SWAP_RECIPIENT", treasury);
+        (,, AgentTreasuryGuard guard) = h.deploy(h.loadConfig(deployer));
+        vm.deal(address(guard), 20 * HBAR);
+
+        // Read the ids first: an external getter call between vm.prank and the guard call would eat the prank.
+        address routerId = h.TESTNET_SWAP_ROUTER();
+        address[] memory path = new address[](2);
+        path[0] = h.TESTNET_WHBAR();
+        path[1] = h.TESTNET_SWAP_USDC();
+        address usdcId = path[1];
+        uint256 hbarIn = 2 * HBAR;
+        uint256 quote = MockRouterV1(routerId).quote(hbarIn);
+
+        vm.prank(agentA);
+        uint256 out = guard.swapExactHbarForTokens(routerId, path, hbarIn, quote, "DEMO_DCA");
+
+        assertEq(out, quote);
+        assertEq(MockToken(usdcId).balanceOf(treasury), quote);
+        assertEq(address(guard).balance, 18 * HBAR);
+
+        // And the demo's blocked trade: above the approval threshold, with no owner approval.
+        uint256 big = 6 * HBAR;
+        uint256 bigQuote = MockRouterV1(routerId).quote(big);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                AgentTreasuryGuard.PolicyViolation.selector, "EXCEEDS_APPROVAL_THRESHOLD", routerId, big
+            )
+        );
+        vm.prank(agentA);
+        guard.swapExactHbarForTokens(routerId, path, big, bigQuote, "DEMO_BLOCKED");
     }
 }

@@ -8,9 +8,9 @@ import {AgentTreasuryGuard} from "../src/AgentTreasuryGuard.sol";
 
 /**
  * @title DeployHedera
- * @notice Deploys AgentIdentityRegistry, AgentReputationRegistry and AgentTreasuryGuard to Hedera
- *         Testnet (chain 296) or Mainnet (chain 295), configures fees, stakes and guard limits,
- *         and allowlists the SaucerSwap V1/V2 routers, WHBAR and HTS USDC.
+ * @notice Deploys AgentIdentityRegistry, AgentReputationRegistry and AgentTreasuryGuard to Hedera Testnet
+ *         (chain 296) or Mainnet (chain 295), configures fees, stakes and guard limits, and allowlists the
+ *         SaucerSwap V1 router plus the tokens a guarded swap may touch (WHBAR and USDC).
  *
  * @dev UNITS. Inside the Hedera EVM, `msg.value` and `address.balance` are TINYBARS (1 HBAR = 1e8).
  *      Only the JSON-RPC relay (Hashio) speaks weibars (1e18) and divides by 1e10 on the way in.
@@ -18,14 +18,34 @@ import {AgentTreasuryGuard} from "../src/AgentTreasuryGuard.sol";
  *      The first deployment configured weibar-scale values (0.01 ether = 1e16 tinybars =
  *      100,000,000 HBAR), so registration and rating could never be paid and the guard caps never
  *      bound. Every amount here is therefore tinybars, and weibar-scale input is rejected.
+ *
+ *      ROLES. The deployer becomes the owner of everything. The Guard's operator is the agent's hot key
+ *      (`AGENT_OPERATOR_ADDRESS`, required) and must be a DIFFERENT address: the agent trades, the owner
+ *      administers, and the Guard enforces that they never overlap. Set `GUARD_OWNER_ADDRESS` to hand the
+ *      Guard to a multisig (two-step: it must call `acceptOwnership`).
+ *
+ *      ENTRY POINTS. `run()` deploys all three contracts. `runGuardOnly()` deploys just the Guard (it does not
+ *      depend on the registries), so a Guard change never resets registrations:
+ *      `forge script script/DeployHedera.s.sol:DeployHedera --sig "runGuardOnly()" ...`
  */
 contract DeployHedera is Script {
     uint256 public constant HEDERA_MAINNET_CHAIN_ID = 295;
     uint256 public constant HEDERA_TESTNET_CHAIN_ID = 296;
 
-    // HTS USDC EVM aliases: 0.0.429274 on testnet (the x402 / Blocky402 token), 0.0.456858 on mainnet.
-    address public constant HEDERA_TESTNET_USDC = 0x0000000000000000000000000000000000068cDa;
-    address public constant HEDERA_MAINNET_USDC = 0x000000000000000000000000000000000006f89a;
+    // SaucerSwap V1 router and the tokens a guarded swap may use, as EVM aliases of Hedera ids. Checked
+    // against the Mirror Nodes on 2026-12-03: both routers expose getAmountsOut and swapExactETHForTokens,
+    // and the testnet router quoted WHBAR -> 0.0.5449. The same numbers mean different things on the two
+    // networks (on mainnet 0.0.19264 and 0.0.1414040 are plain ED25519 accounts), so ids are chosen by
+    // chain id and never shared.
+    //   testnet: router 0.0.19264,   WHBAR 0.0.15058,   USDC 0.0.5449   (the token in SaucerSwap's testnet
+    //            pools; the x402 USDC 0.0.429274 has no pool)
+    //   mainnet: router 0.0.3045981, WHBAR 0.0.1456986, USDC 0.0.456858
+    address public constant TESTNET_SWAP_ROUTER = 0x0000000000000000000000000000000000004b40;
+    address public constant TESTNET_WHBAR = 0x0000000000000000000000000000000000003aD2;
+    address public constant TESTNET_SWAP_USDC = 0x0000000000000000000000000000000000001549;
+    address public constant MAINNET_SWAP_ROUTER = 0x00000000000000000000000000000000002E7A5D;
+    address public constant MAINNET_WHBAR = 0x0000000000000000000000000000000000163B5a;
+    address public constant MAINNET_SWAP_USDC = 0x000000000000000000000000000000000006f89a;
 
     uint256 public constant TINYBARS_PER_HBAR = 1e8;
     /// @dev Anything above 1,000,000 HBAR is treated as a weibar value passed by mistake.
@@ -43,6 +63,11 @@ contract DeployHedera is Script {
     error UnsupportedChain(uint256 chainId);
     error LegacyWeiEnv(string name, string replacement);
     error LooksLikeWeibars(string name, uint256 value);
+    /// @dev AGENT_OPERATOR_ADDRESS is unset. There is no default: defaulting to the deployer made the agent
+    ///      the owner of its own limits.
+    error MissingOperator();
+    /// @dev The operator equals the deployer (the owner), or the Guard owner handed to the operator.
+    error OperatorIsOwner(address operator);
 
     struct Config {
         uint256 registrationFee; // tinybars, paid with registerAgent
@@ -52,23 +77,33 @@ contract DeployHedera is Script {
         uint256 guardDailyLimit; // tinybars per UTC day
         uint256 guardApprovalThreshold; // tinybars
         uint256 guardMaxSlippageBps;
-        address operator; // the guard's agent operator
+        address operator; // the Guard's agent operator; never the deployer
+        address swapRecipient; // where swapped tokens land; zero keeps the Guard's default (the deployer)
+        address guardOwner; // zero keeps the deployer as owner; otherwise a two-step hand-off is started
     }
 
     AgentIdentityRegistry public identityRegistry;
     AgentReputationRegistry public reputationRegistry;
     AgentTreasuryGuard public treasuryGuard;
 
+    /// @notice Deploys the two registries and the Guard.
     function run() external {
-        Config memory cfg = loadConfig(msg.sender);
-
         vm.startBroadcast();
+        Config memory cfg = loadConfig(_broadcaster());
         deploy(cfg);
         vm.stopBroadcast();
     }
 
+    /// @notice Deploys only the Guard. The registries, and the registrations in them, are left alone.
+    function runGuardOnly() external {
+        vm.startBroadcast();
+        Config memory cfg = loadConfig(_broadcaster());
+        deployGuard(cfg);
+        vm.stopBroadcast();
+    }
+
     /// @notice Reads and validates the deployment config from the environment.
-    /// @param deployer Default guard operator when AGENT_OPERATOR_ADDRESS is unset.
+    /// @param deployer The address that will own the contracts; the operator must differ from it.
     function loadConfig(address deployer) public view returns (Config memory cfg) {
         _requireHederaChain();
 
@@ -86,7 +121,14 @@ contract DeployHedera is Script {
         cfg.guardDailyLimit = _tinybars("GUARD_DAILY_SPEND_LIMIT_TINYBARS", DEFAULT_GUARD_DAILY_LIMIT);
         cfg.guardApprovalThreshold = _tinybars("GUARD_APPROVAL_THRESHOLD_TINYBARS", DEFAULT_GUARD_APPROVAL_THRESHOLD);
         cfg.guardMaxSlippageBps = _envUint("GUARD_MAX_SLIPPAGE_BPS", DEFAULT_GUARD_MAX_SLIPPAGE_BPS);
-        cfg.operator = _envAddress("AGENT_OPERATOR_ADDRESS", deployer);
+
+        cfg.operator = _envAddress("AGENT_OPERATOR_ADDRESS", address(0));
+        if (cfg.operator == address(0)) revert MissingOperator();
+        if (cfg.operator == deployer) revert OperatorIsOwner(cfg.operator);
+
+        cfg.swapRecipient = _envAddress("GUARD_SWAP_RECIPIENT", address(0));
+        cfg.guardOwner = _envAddress("GUARD_OWNER_ADDRESS", address(0));
+        if (cfg.guardOwner != address(0) && cfg.guardOwner == cfg.operator) revert OperatorIsOwner(cfg.operator);
     }
 
     /// @notice Deploys and configures everything. Public so tests can run it without broadcasting.
@@ -107,6 +149,20 @@ contract DeployHedera is Script {
         reputationRegistry.setMinRaterStakeWei(cfg.minRaterStake);
         reputationRegistry.setMaxUniqueRatersPerTargetPeriod(cfg.maxUniqueRatersPerPeriod);
 
+        deployGuard(cfg);
+
+        console.log("registrationFee (tinybars):", cfg.registrationFee);
+        console.log("minRaterStake (tinybars):", cfg.minRaterStake);
+        console.log("maxUniqueRatersPerPeriod:", cfg.maxUniqueRatersPerPeriod);
+
+        return (identityRegistry, reputationRegistry, treasuryGuard);
+    }
+
+    /// @notice Deploys and configures the Guard alone: allowlists the chain's SaucerSwap V1 router (a router)
+    ///         and WHBAR and USDC (tokens), then applies the optional recipient and owner hand-off.
+    function deployGuard(Config memory cfg) public returns (AgentTreasuryGuard) {
+        _requireHederaChain();
+
         treasuryGuard = new AgentTreasuryGuard(
             cfg.operator,
             cfg.guardMaxTx,
@@ -116,26 +172,28 @@ contract DeployHedera is Script {
         );
         console.log("AgentTreasuryGuard deployed at:", address(treasuryGuard));
 
-        // Allowlist the canonical Hedera DeFi targets: SaucerSwap V1 and V2 routers, WHBAR, and HTS USDC.
-        treasuryGuard.setAllowedRouter(treasuryGuard.SAUCERSWAP_V1_ROUTER(), true);
-        treasuryGuard.setAllowedRouter(treasuryGuard.SAUCERSWAP_V2_ROUTER(), true);
-        treasuryGuard.setAllowedRouter(treasuryGuard.WHBAR_TOKEN(), true);
-        treasuryGuard.setAllowedRouter(
-            block.chainid == HEDERA_MAINNET_CHAIN_ID ? HEDERA_MAINNET_USDC : HEDERA_TESTNET_USDC,
-            true
-        );
+        (address router, address whbar, address usdc) = _swapTargets();
+        treasuryGuard.setAllowedRouter(router, true);
+        treasuryGuard.setAllowedToken(whbar, true);
+        treasuryGuard.setAllowedToken(usdc, true);
+        if (cfg.swapRecipient != address(0)) treasuryGuard.setSwapRecipient(cfg.swapRecipient);
+        // Last: the transfer is two-step, so the deployer stays owner until the new owner accepts.
+        if (cfg.guardOwner != address(0)) treasuryGuard.transferOwnership(cfg.guardOwner);
 
         console.log("Chain ID:", block.chainid);
-        console.log("registrationFee (tinybars):", cfg.registrationFee);
-        console.log("minRaterStake (tinybars):", cfg.minRaterStake);
-        console.log("maxUniqueRatersPerPeriod:", cfg.maxUniqueRatersPerPeriod);
+        console.log("guard owner:", treasuryGuard.owner());
+        console.log("guard pending owner:", treasuryGuard.pendingOwner());
         console.log("guard operator:", cfg.operator);
+        console.log("guard swap recipient:", treasuryGuard.swapRecipient());
+        console.log("guard router:", router);
+        console.log("guard tokens (WHBAR, USDC):", whbar, usdc);
         console.log("guard maxTx (tinybars):", cfg.guardMaxTx);
         console.log("guard dailyLimit (tinybars):", cfg.guardDailyLimit);
         console.log("guard approvalThreshold (tinybars):", cfg.guardApprovalThreshold);
         console.log("guard maxSlippageBps:", cfg.guardMaxSlippageBps);
+        console.log("Fund the guard with HBAR before use; it holds nothing after deployment.");
 
-        return (identityRegistry, reputationRegistry, treasuryGuard);
+        return treasuryGuard;
     }
 
     // Environment hooks. Tests override these, so they never have to mutate the shared process environment.
@@ -150,6 +208,18 @@ contract DeployHedera is Script {
 
     function _envExists(string memory name) internal view virtual returns (bool) {
         return vm.envExists(name);
+    }
+
+    /// @dev Inside `startBroadcast` this is the key that signs, which is the account that will own the contracts.
+    function _broadcaster() internal view returns (address sender) {
+        (, sender,) = vm.readCallers();
+    }
+
+    function _swapTargets() internal view returns (address router, address whbar, address usdc) {
+        if (block.chainid == HEDERA_MAINNET_CHAIN_ID) {
+            return (MAINNET_SWAP_ROUTER, MAINNET_WHBAR, MAINNET_SWAP_USDC);
+        }
+        return (TESTNET_SWAP_ROUTER, TESTNET_WHBAR, TESTNET_SWAP_USDC);
     }
 
     function _tinybars(string memory name, uint256 fallbackValue) internal view returns (uint256 value) {
