@@ -61,6 +61,7 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import {
   blockExplorerOrigin,
+  defaultPublicRpc,
   normalizeCdpNetworkId,
   PERMIT2_ADDRESS,
   rpcUrlForViem,
@@ -233,7 +234,9 @@ async function ensurePermit2Approval(
   );
 }
 
-export async function prepareAgentkitAndWalletProvider(): Promise<{
+export async function prepareAgentkitAndWalletProvider(
+  requestedNetworkId?: string,
+): Promise<{
   agentkit: AgentKit;
   walletProvider: WalletProvider;
 }> {
@@ -243,7 +246,12 @@ export async function prepareAgentkitAndWalletProvider(): Promise<{
     );
   }
 
-  const networkId = normalizeCdpNetworkId();
+  const networkId = normalizeCdpNetworkId(requestedNetworkId);
+  if (networkId.startsWith("hedera")) {
+    throw new Error(
+      "Hedera mode does not use the CDP smart wallet. Discovery and HCS run without it.",
+    );
+  }
 
   let walletData: WalletData | null = loadWalletDataFromEnv();
   let owner: Hex | LocalAccount | undefined = undefined;
@@ -287,7 +295,7 @@ export async function prepareAgentkitAndWalletProvider(): Promise<{
       owner: owner as any,
       address: walletData?.smartWalletAddress,
       paymasterUrl,
-      rpcUrl: process.env.RPC_URL,
+      rpcUrl: requestedNetworkId ? defaultPublicRpc(networkId) : process.env.RPC_URL,
       idempotencyKey: process.env.IDEMPOTENCY_KEY,
     });
 

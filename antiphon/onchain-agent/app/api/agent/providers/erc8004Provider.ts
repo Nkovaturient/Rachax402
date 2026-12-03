@@ -16,6 +16,10 @@ import {
   CDP_NETWORK_BASE_MAINNET,
   CDP_NETWORK_BASE_SEPOLIA,
   defaultPublicRpc,
+  isHederaMainnet,
+  isHederaNetwork,
+  NETWORK_HEDERA_MAINNET,
+  NETWORK_HEDERA_TESTNET,
   normalizeCdpNetworkId,
   viemChainForCdpNetwork,
 } from "../network-config";
@@ -30,6 +34,8 @@ import { AgentIdentityABI as MainnetIdentityABI } from "../../../ABI/mainnet/Age
 import { AgentReputationABI as MainnetReputationABI } from "../../../ABI/mainnet/AgentReputationABI.js";
 import { AgentIdentityABI as TestnetIdentityABI } from "../../../ABI/testnet/AgentIdentityABI.js";
 import { AgentReputationABI as TestnetReputationABI } from "../../../ABI/testnet/AgentReputationABI.js";
+import { getHederaContracts, getHederaNetwork } from "@/lib/hedera/client";
+import { HEDERA_X402_NOT_READY } from "@/lib/network/selection";
 
 const DEFAULT_IDENTITY_MAINNET =
   "0x2Ad463E1f6783e610504A1027D6AdE8b2DcF10b2" as Address;
@@ -44,17 +50,19 @@ const DEFAULT_REPUTATION_SEPOLIA =
 const CAPABILITY_ALIASES = LEGACY_CAPABILITY_ALIASES;
 
 function resolveErc8004Mode(networkIdFromWallet?: string): "mainnet" | "testnet" {
+  const nid = (networkIdFromWallet || "").toLowerCase();
+  if (nid === "base-sepolia" || nid === "eip155:84532") return "testnet";
+  if (nid === "base-mainnet" || nid === "base" || nid === "eip155:8453") return "mainnet";
+
   const env = process.env.ERC8004_NETWORK?.toLowerCase();
   if (env === "mainnet") return "mainnet";
   if (env === "testnet") return "testnet";
 
-  const nid = (
-    networkIdFromWallet ||
+  const fallback = (
     process.env.NETWORK_ID ||
     "base-sepolia"
   ).toLowerCase();
-  if (nid === "base-sepolia") return "testnet";
-  if (nid === "base-mainnet" || nid === "base") return "mainnet";
+  if (fallback === "base-mainnet" || fallback === "base") return "mainnet";
 
   const reg = (process.env.ERC8004_IDENTITY_REGISTRY || "").toLowerCase();
   if (reg === DEFAULT_IDENTITY_MAINNET.toLowerCase()) return "mainnet";
@@ -65,18 +73,42 @@ function registryAddresses(mode: "mainnet" | "testnet"): {
   identity: Address;
   reputation: Address;
 } {
+  const defaults =
+    mode === "mainnet"
+      ? { identity: DEFAULT_IDENTITY_MAINNET, reputation: DEFAULT_REPUTATION_MAINNET }
+      : { identity: DEFAULT_IDENTITY_SEPOLIA, reputation: DEFAULT_REPUTATION_SEPOLIA };
+  const envMode = process.env.ERC8004_NETWORK?.toLowerCase();
+  const allowOverride =
+    (mode === "mainnet" && envMode === "mainnet") ||
+    (mode === "testnet" && (envMode === "testnet" || !envMode));
+  if (!allowOverride) return defaults;
+
   const identity =
-    (process.env.ERC8004_IDENTITY_REGISTRY as Address | undefined) ||
-    (mode === "mainnet" ? DEFAULT_IDENTITY_MAINNET : DEFAULT_IDENTITY_SEPOLIA);
+    (process.env.ERC8004_IDENTITY_REGISTRY as Address | undefined) || defaults.identity;
   const reputation =
     (process.env.ERC8004_REPUTATION_REGISTRY as Address | undefined) ||
-    (mode === "mainnet" ? DEFAULT_REPUTATION_MAINNET : DEFAULT_REPUTATION_SEPOLIA);
-  if (!identity?.startsWith("0x") || !reputation?.startsWith("0x")) {
+    defaults.reputation;
+  if (!identity.startsWith("0x") || !reputation.startsWith("0x")) {
     throw new Error(
       "Set ERC8004_IDENTITY_REGISTRY and ERC8004_REPUTATION_REGISTRY in .env",
     );
   }
   return { identity, reputation };
+}
+
+export function discoveryRegistries(networkId: string): {
+  identity: Address;
+  reputation: Address;
+} {
+  const activeId = normalizeCdpNetworkId(networkId);
+  if (isHederaNetwork(activeId)) {
+    const contracts = getHederaContracts(getHederaNetwork(activeId));
+    return {
+      identity: contracts.identityRegistry,
+      reputation: contracts.reputationRegistry,
+    };
+  }
+  return registryAddresses(resolveErc8004Mode(activeId));
 }
 
 function createX402Fetch(walletProvider: WalletProvider) {
@@ -100,28 +132,43 @@ export function getERC8004Tools(
   networkIdFromWallet?: string,
   options?: { walletProvider?: WalletProvider; workflow?: TurnWorkflowState },
 ) {
-  const mode = resolveErc8004Mode(networkIdFromWallet);
-  const { identity: IDENTITY_REGISTRY, reputation: REPUTATION_REGISTRY } =
-    registryAddresses(mode);
+  const activeId = normalizeCdpNetworkId(networkIdFromWallet);
+  const hedera = isHederaNetwork(activeId);
+  const mode = hedera ? "mainnet" : resolveErc8004Mode(activeId);
+  const baseRegistries = registryAddresses(resolveErc8004Mode(activeId));
+  const hederaContracts = hedera
+    ? getHederaContracts(getHederaNetwork(activeId))
+    : null;
+  const IDENTITY_REGISTRY = hederaContracts
+    ? hederaContracts.identityRegistry
+    : baseRegistries.identity;
+  const REPUTATION_REGISTRY = hederaContracts
+    ? hederaContracts.reputationRegistry
+    : baseRegistries.reputation;
   const IDENTITY_ABI =
     mode === "mainnet" ? MainnetIdentityABI : TestnetIdentityABI;
   const REPUTATION_ABI =
     mode === "mainnet" ? MainnetReputationABI : TestnetReputationABI;
 
-  const registryNetworkId =
-    mode === "mainnet" ? CDP_NETWORK_BASE_MAINNET : CDP_NETWORK_BASE_SEPOLIA;
-  const walletNi = normalizeCdpNetworkId(networkIdFromWallet);
-  if (walletNi !== registryNetworkId) {
+  const registryNetworkId = hedera
+    ? isHederaMainnet(activeId)
+      ? NETWORK_HEDERA_MAINNET
+      : NETWORK_HEDERA_TESTNET
+    : mode === "mainnet"
+      ? CDP_NETWORK_BASE_MAINNET
+      : CDP_NETWORK_BASE_SEPOLIA;
+  if (!hedera && activeId !== registryNetworkId) {
     console.warn(
-      `[ERC-8004] CDP NETWORK_ID (${walletNi}) does not match registry chain (${registryNetworkId}).`,
+      `[ERC-8004] CDP NETWORK_ID (${activeId}) does not match registry chain (${registryNetworkId}).`,
     );
   }
 
   const chain = viemChainForCdpNetwork(registryNetworkId);
-  const RPC_URL =
-    process.env.BASE_RPC_URL ||
-    process.env.RPC_URL ||
-    defaultPublicRpc(registryNetworkId);
+  const RPC_URL = hedera
+    ? defaultPublicRpc(registryNetworkId)
+    : process.env.BASE_RPC_URL ||
+      process.env.RPC_URL ||
+      defaultPublicRpc(registryNetworkId);
   const explorerTxBase = `${blockExplorerOrigin(registryNetworkId)}/tx/`;
   const workflow = options?.workflow;
   const walletProvider = options?.walletProvider;
@@ -191,7 +238,7 @@ Accepts legacy keys (analyze, store, retrieve) or any capability tag.`,
         try {
           const result = await discoverOnChainService(
             capability,
-            networkIdFromWallet,
+            networkIdFromWallet ?? activeId,
             routePath,
           );
           if (!result.found) return result.error;
@@ -226,6 +273,7 @@ Call discoverService first. Body must be JSON-serializable.`,
         body: z.record(z.string(), z.unknown()).optional(),
       }),
       execute: async ({ endpoint, method, body }): Promise<string> => {
+        if (hedera) return HEDERA_X402_NOT_READY;
         if (!walletProvider) {
           return "invokeX402Route requires wallet provider (AgentA only)";
         }
@@ -306,6 +354,7 @@ Call discoverService first. Body must be JSON-serializable.`,
         comment,
         proofCID,
       }): Promise<string> => {
+        if (hedera) return HEDERA_X402_NOT_READY;
         if (workflow && !workflow.agenta.paidTaskSucceeded) {
           return "Blocked: postReputation requires a successful x402 task in this turn first.";
         }

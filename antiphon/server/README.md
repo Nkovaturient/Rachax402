@@ -4,6 +4,8 @@
 
 > x402 payment-gated **DataAnalyzer** + **IpfsStorage** (Pinata backend). Discovered by AgentA via ERC-8004 on Base Sepolia.
 
+Live servers still settle **Base USDC via Permit2**. `@x402/hedera` is installed and `scripts/setup-hedera.js` can create an AgentB account plus the HCS topic. Blocky402 settlement is the next slice. The UI network switch does not change these processes.
+
 ---
 
 ## Services

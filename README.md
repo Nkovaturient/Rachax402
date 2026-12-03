@@ -10,7 +10,6 @@
 [![Live](https://img.shields.io/badge/Live-antiphon--sdg.vercel.app-7c3aed?style=flat-square)](https://antiphon-sdg.vercel.app/)
 [![Storage](https://img.shields.io/badge/Storage-rachax402--services-6C5CE7?style=flat-square)](https://rachax402-services.vercel.app/health)
 [![Analyzer](https://img.shields.io/badge/Analyzer-rachax402--analyzer-10b981?style=flat-square)](https://rachax402-analyzer.vercel.app/health)
-[![ERC-8004](https://img.shields.io/badge/ERC--8004-Identity%20%26%20Reputation-7c3aed?style=flat-square)](https://eips.ethereum.org/EIPS/eip-8004)
 [![x402](https://img.shields.io/badge/x402-HTTP%20Payments-10b981?style=flat-square)](https://www.x402.org/)
 [![Pinata](https://img.shields.io/badge/Pinata-IPFS-6C5CE7?style=flat-square)](https://docs.pinata.cloud/)
 [![AgentKit](https://img.shields.io/badge/Coinbase-AgentKit-0052FF?style=flat-square&logo=coinbase)](https://docs.cdp.coinbase.com/agentkit/)
@@ -57,6 +56,24 @@ flowchart LR
 | **AgentB services** | x402-gated storage & CSV analysis |
 | **On-chain** | ERC-8004 identity, reputation, agent cards |
 | **Payments** | USDC via Permit2 + CDP facilitator (gasless for AgentA) |
+
+## Demo networks
+
+The header switch writes cookie `antiphon-network`. It overrides `NETWORK_ID` for AgentA. `NETWORK_ID` is the fallback when the cookie is absent.
+
+- **Base Sepolia / Base** — ERC-8004 discovery and Permit2 x402 on that chain.
+- **Hedera Testnet** — discovery on the Hedera registries, plus live Mirror Node reads of account `0.0.4528625` and HCS topic `0.0.11703950`. Payments stay on Base until Blocky402 is wired.
+- **Hedera Mainnet** — shown, disabled, until `NEXT_PUBLIC_HEDERA_MAINNET_READY=true`.
+
+### Run Hedera Testnet
+
+```bash
+cd antiphon/onchain-agent
+cp .env.example .env   # HEDERA_ACCOUNT_ID, HEDERA_HCS_TOPIC_ID, registry addresses
+npm install && npm run dev
+```
+
+Open `/agent/agenta`, choose **Hedera Testnet**, ask AgentA to discover a capability or read the HCS topic. HashScan: [topic 0.0.11703950](https://hashscan.io/testnet/topic/0.0.11703950).
 
 ---
 

@@ -414,6 +414,8 @@ REPUTATION_REGISTRY_DEPLOYMENT_TX    = https://basescan.org/address/0x96EE446A83
 
 `AgentTreasuryGuard.sol` enforces on-chain autonomous DeFi guardrails on Hedera (per-transaction spend cap, human-approval threshold, rolling UTC-day spend limit, slippage ceiling in bps, and allowlisted SaucerSwap V1/V2 + WHBAR routers) while emitting `ActionApproved`, `ActionRejected`, and `ActionExecuted` events for HashScan and HCS verification.
 
+The app header **Hedera Testnet** reads these registries and HCS topic `0.0.11703950`. AgentA `0.0.4528625`. AgentB `0.0.11703949`. Hedera Mainnet is not deployed.
+
 | Contract / Action | Hedera Testnet (`Chain ID 296`) Address / Tx | HashScan / Sourcify Link |
 |---|---|---|
 | `AgentIdentityRegistry` | `0x469e747e4bEe661989DC7b1C988E0fBC87d5826d` | [HashScan](https://hashscan.io/testnet/contract/0x469e747e4bEe661989DC7b1C988E0fBC87d5826d) · [Sourcify Exact Match](https://sourcify.dev/server/v2/contract/296/0x469e747e4bEe661989DC7b1C988E0fBC87d5826d) |

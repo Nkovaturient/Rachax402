@@ -6,28 +6,52 @@ import { useEffect, useState } from "react";
 import { AgentChatWorkspace, type ChatWorkspaceConfig } from "./AgentChatWorkspace";
 import { useAgent } from "@/app/hooks/useAgent";
 import { AGENTA_SLUG, agentaConfig } from "@/lib/data/registry";
+import {
+  NETWORK_CHANGE_EVENT,
+  type DemoNetworkId,
+  arenaHeaderLabel,
+  isDemoNetworkSelectable,
+  readNetworkCookieFromDocument,
+} from "@/lib/network/selection";
 
 const AGENTA_ACCENT = "#dfff00";
 
-const agentaChatConfig: ChatWorkspaceConfig = {
-  accentColor: AGENTA_ACCENT,
-  agentSlug: AGENTA_SLUG,
-  name: agentaConfig.name,
-  sdgTitle: "Orchestrator",
-  description: agentaConfig.description,
-  exampleTasks: [],
-  headerLabel: "AgentA · ERC-8004 · x402 · Pinata · Base",
-  placeholder: "Ask AgentA to analyze, store, or retrieve…",
-  emptyTitle: "AgentA is ready",
-};
+function agentaChatConfig(network: DemoNetworkId): ChatWorkspaceConfig {
+  return {
+    accentColor: AGENTA_ACCENT,
+    agentSlug: AGENTA_SLUG,
+    name: agentaConfig.name,
+    sdgTitle: "Orchestrator",
+    description: agentaConfig.description,
+    exampleTasks: [],
+    headerLabel: arenaHeaderLabel(network),
+    placeholder: "Ask AgentA to analyze, store, or retrieve…",
+    emptyTitle: "AgentA is ready",
+  };
+}
 
 export function AgentAArena() {
   const [authed, setAuthed] = useState<boolean | null>(null);
+  const [network, setNetwork] = useState<DemoNetworkId>("base-sepolia");
   const agentBindings = useAgent(AGENTA_SLUG);
 
   useEffect(() => {
     const supabase = createClient();
     supabase.auth.getUser().then(({ data }) => setAuthed(!!data.user));
+  }, []);
+
+  useEffect(() => {
+    const apply = (id: DemoNetworkId) => {
+      if (isDemoNetworkSelectable(id)) setNetwork(id);
+    };
+    const fromCookie = readNetworkCookieFromDocument();
+    if (fromCookie) apply(fromCookie);
+    const onChange = (event: Event) => {
+      const id = (event as CustomEvent<DemoNetworkId>).detail;
+      if (id) apply(id);
+    };
+    window.addEventListener(NETWORK_CHANGE_EVENT, onChange);
+    return () => window.removeEventListener(NETWORK_CHANGE_EVENT, onChange);
   }, []);
 
   return (
@@ -49,7 +73,7 @@ export function AgentAArena() {
 
       <div className="flex flex-col flex-1 min-h-0">
         <AgentChatWorkspace
-          config={agentaChatConfig}
+          config={agentaChatConfig(network)}
           agentBindings={agentBindings}
           authed={authed}
           loginHref="/login?next=/agent/agenta"

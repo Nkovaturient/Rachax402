@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
+import { NetworkSwitch } from "@/app/components/NetworkSwitch";
 
 // const PROTOCOL_LINKS = [
 //   { label: "ERC-8004", href: "https://github.com/polus-dev/erc-8004", color: "text-erc8004" },
@@ -85,6 +86,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
+          <NetworkSwitch />
           {onAgentRoute && user && (
             <span className="hidden lg:inline text-xs text-muted truncate max-w-[120px]">
               {user.email}

@@ -10,12 +10,19 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { getVercelAITools } from "@coinbase/agentkit-vercel-ai-sdk";
 import { jsonSchema } from "ai";
 import { prepareAgentkitAndWalletProvider } from "./prepare-agentkit";
-import { normalizeCdpNetworkId } from "./network-config";
-import { getERC8004Tools } from "./providers/erc8004Provider";
+import { isHederaNetwork, normalizeCdpNetworkId } from "./network-config";
+import { discoveryRegistries, getERC8004Tools } from "./providers/erc8004Provider";
+import { getHederaStatusTools } from "./providers/hederaStatusProvider";
 import { getPinataTools } from "./providers/pinataProvider";
 import { getSdgToolkitTools } from "./providers/sdgToolkitProvider";
 import { getSystemPromptBlock, isSdgSlug } from "@/lib/data/registry";
 import { getAgentaBasePrompt } from "./system-prompts/agenta";
+import { resolveRequestNetworkId } from "@/lib/network/active-network";
+import {
+  getHederaContracts,
+  getHederaNetwork,
+  getHederaOperatorConfig,
+} from "@/lib/hedera/client";
 import { getSdgBasePrompt } from "./system-prompts/sdg-base";
 import { resolveRelease, updatePromptHash } from "@/lib/agent/release";
 import type { TurnWorkflowState } from "./workflow-state";
@@ -138,29 +145,60 @@ function createDeepSeekProvider() {
 async function createAgentaAgent(
   releaseId: string,
   modelId: string,
-  options?: { conversationId?: string; workflow?: TurnWorkflowState },
+  options?: {
+    conversationId?: string;
+    workflow?: TurnWorkflowState;
+    networkId?: string;
+  },
 ): Promise<Agent> {
   if (!process.env.ANTHROPIC_API_KEY) {
     throw new Error("ANTHROPIC_API_KEY required in .env");
   }
 
-  const { agentkit, walletProvider } = await prepareAgentkitAndWalletProvider();
-  const network = walletProvider.getNetwork();
-  const cdpNetworkId = normalizeCdpNetworkId(network.networkId);
-  const smartWalletAddress = walletProvider.getAddress();
+  const requestedNetwork = options?.networkId || normalizeCdpNetworkId();
+  if (isHederaNetwork(requestedNetwork)) {
+    const hederaNet = getHederaNetwork(requestedNetwork);
+    const contracts = getHederaContracts(hederaNet);
+    const operator = getHederaOperatorConfig();
+    const system = getAgentaBasePrompt({
+      cdpNetworkId: requestedNetwork,
+      smartWalletAddress: operator.accountId,
+      erc8004Identity: contracts.identityRegistry,
+      erc8004Reputation: contracts.reputationRegistry,
+      hcsTopicId: operator.topicId,
+    });
+    const overlay = getSystemPromptBlock("agenta");
+    const fullSystem = overlay ? `${system}\n\n${overlay}` : system;
+    await updatePromptHash(releaseId, fullSystem);
 
-  const erc8004Identity =
-    process.env.ERC8004_IDENTITY_REGISTRY ||
-    "0x1352abA587fFbbC398d7ecAEA31e2948D3aFE4Fb";
-  const erc8004Reputation =
-    process.env.ERC8004_REPUTATION_REGISTRY ||
-    "0x3FdD300147940a35F32AdF6De36b3358DA682B5c";
+    return {
+      model: anthropic(modelId || "claude-sonnet-4-6"),
+      system: fullSystem,
+      tools: {
+        ...getERC8004Tools(requestedNetwork, { workflow: options?.workflow }),
+        ...getPinataTools(undefined, {
+          conversationId: options?.conversationId,
+          workflow: options?.workflow,
+          paymentsEnabled: false,
+        }),
+        ...getHederaStatusTools(requestedNetwork),
+      },
+      maxSteps: 15,
+      releaseId,
+    };
+  }
+
+  const { agentkit, walletProvider } = await prepareAgentkitAndWalletProvider(
+    requestedNetwork,
+  );
+  const smartWalletAddress = walletProvider.getAddress();
+  const registries = discoveryRegistries(requestedNetwork);
 
   const system = getAgentaBasePrompt({
-    cdpNetworkId,
+    cdpNetworkId: requestedNetwork,
     smartWalletAddress,
-    erc8004Identity,
-    erc8004Reputation,
+    erc8004Identity: registries.identity,
+    erc8004Reputation: registries.reputation,
   });
 
   const overlay = getSystemPromptBlock("agenta");
@@ -179,7 +217,7 @@ async function createAgentaAgent(
   }
 
   const agentKitTools = sanitizeAgentKitTools(rawAgentKitTools);
-  const erc8004Tools = getERC8004Tools(cdpNetworkId, {
+  const erc8004Tools = getERC8004Tools(requestedNetwork, {
     walletProvider,
     workflow: options?.workflow,
   });
@@ -247,7 +285,8 @@ export async function createAgent(options?: {
   workflow?: TurnWorkflowState;
 }): Promise<Agent> {
   const slug = options?.agentSlug ?? "agenta";
-  const cacheKey = `${slug}:${options?.conversationId ?? "default"}`;
+  const networkId = isSdgSlug(slug) ? "sdg" : await resolveRequestNetworkId();
+  const cacheKey = `${slug}:${networkId}:${options?.conversationId ?? "default"}`;
   const cached = agentCache.get(cacheKey);
   if (cached) return cached;
 
@@ -263,6 +302,7 @@ export async function createAgent(options?: {
     agent = await createAgentaAgent(release.id, release.modelId, {
       conversationId: options?.conversationId,
       workflow: options?.workflow,
+      networkId,
     });
   }
 

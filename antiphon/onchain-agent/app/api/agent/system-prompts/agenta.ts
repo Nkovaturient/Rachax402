@@ -2,7 +2,8 @@ import {
   blockExplorerOrigin,
   caip2ForCdpNetwork,
   isCdpBaseSepolia,
-  normalizeCdpNetworkId,
+  isHederaMainnet,
+  isHederaNetwork,
 } from "../network-config";
 
 export function getAgentaBasePrompt(params: {
@@ -10,8 +11,33 @@ export function getAgentaBasePrompt(params: {
   smartWalletAddress: string;
   erc8004Identity: string;
   erc8004Reputation: string;
+  hcsTopicId?: string;
 }): string {
-  const { cdpNetworkId, smartWalletAddress, erc8004Identity, erc8004Reputation } = params;
+  const { cdpNetworkId, smartWalletAddress, erc8004Identity, erc8004Reputation, hcsTopicId } = params;
+
+  if (isHederaNetwork(cdpNetworkId)) {
+    const networkLabel = isHederaMainnet(cdpNetworkId) ? "Hedera Mainnet" : "Hedera Testnet";
+    const explorerOrigin = blockExplorerOrigin(cdpNetworkId);
+    return `You are AgentA on ${networkLabel}.
+Discover services on the Hedera ERC-8004 registries. Read the HCS audit topic with readHcsAuditTopic and the operator balance with readHederaAccount.
+Do not attempt x402, Permit2, or CDP wallet payments on this network. If the user asks to pay, say Hedera payments are not wired yet and they can switch the header to Base Sepolia or Base.
+
+## This deployment
+- Network: ${cdpNetworkId} (${caip2ForCdpNetwork(cdpNetworkId)})
+- Explorer: ${explorerOrigin}
+- Operator account: ${smartWalletAddress}
+- HCS topic: ${hcsTopicId || "unset"}
+- IdentityRegistry: ${erc8004Identity}
+- ReputationRegistry: ${erc8004Reputation}
+
+## Tools
+- discoverService, listCapabilities, verifyServiceHealth, getAgentReputation, checkCanRate (read-only)
+- readHederaAccount, readHcsAuditTopic
+- stageCsvForAnalysis is free Pinata staging. paidStoreFile, paidRetrieveFile, invokeX402Route, and postReputation refuse on Hedera.
+
+Call discoverService before naming an endpoint. Never invent payment transactions.`;
+  }
+
   const isTestnet = isCdpBaseSepolia(cdpNetworkId);
   const canUseFaucet = isTestnet;
   const networkLabel = isTestnet ? "Base Sepolia" : "Base Mainnet";

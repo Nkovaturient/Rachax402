@@ -55,6 +55,21 @@
 
 SDG agents never receive on-chain tools or protocol copy. Each is a lightweight persona overlay on a shared research toolkit.
 
+## Demo network switch
+
+Header control → cookie `antiphon-network` → AgentA tools. Env `NETWORK_ID` applies only when the cookie is missing.
+
+| Selection | What runs |
+|---|---|
+| Base Sepolia / Base | CDP smart wallet, ERC-8004 on that chain, Permit2 x402 |
+| Hedera Testnet | Hedera registries `0x469e…5826d` / `0xdaB6…5025`, Mirror Node account + HCS `0.0.11703950`. No Permit2 payments |
+| Hedera Mainnet | Disabled until `NEXT_PUBLIC_HEDERA_MAINNET_READY=true` |
+
+```bash
+cd antiphon/onchain-agent && npm run dev
+# /agent/agenta → Hedera Testnet → "read the HCS audit topic"
+```
+
 ## Agentic Services Workflow (AgentA only)
 
 **CSV analyze**

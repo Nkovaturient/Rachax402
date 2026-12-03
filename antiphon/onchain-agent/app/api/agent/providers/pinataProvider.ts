@@ -87,11 +87,16 @@ function markPaidSuccess(workflow?: TurnWorkflowState) {
 }
 
 export function getPinataTools(
-  walletProvider: WalletProvider,
-  options?: { conversationId?: string; workflow?: TurnWorkflowState },
+  walletProvider?: WalletProvider,
+  options?: {
+    conversationId?: string;
+    workflow?: TurnWorkflowState;
+    paymentsEnabled?: boolean;
+  },
 ) {
   const conversationId = options?.conversationId;
   const workflow = options?.workflow;
+  const paymentsEnabled = options?.paymentsEnabled !== false;
 
   return {
     stageCsvForAnalysis: tool({
@@ -160,6 +165,9 @@ Use this — NOT X402ActionProvider — for file uploads (multipart/form-data).`
         endpoint: z.string().describe("/upload endpoint URL from discoverService"),
       }),
       execute: async ({ filename, endpoint }): Promise<string> => {
+        if (!paymentsEnabled || !walletProvider) {
+          return "Paid storage is available on Base Sepolia and Base. Switch the header network to pay with Permit2.";
+        }
         try {
           const pending = getPendingFile(conversationId);
           if (!pending) {
@@ -216,6 +224,9 @@ ALWAYS call discoverService first. Returns gateway URL and truncated base64.`,
         endpoint: z.string().describe("/retrieve endpoint URL from discoverService"),
       }),
       execute: async ({ cid, endpoint }): Promise<string> => {
+        if (!paymentsEnabled || !walletProvider) {
+          return "Paid retrieval is available on Base Sepolia and Base. Switch the header network to pay with Permit2.";
+        }
         try {
           const url = `${endpoint}?cid=${encodeURIComponent(cid)}`;
           const fetchWithPayment = createX402Fetch(walletProvider);
