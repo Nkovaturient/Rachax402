@@ -11,6 +11,13 @@ import type { WalletProvider } from "@coinbase/agentkit";
 import { EvmWalletProvider } from "@coinbase/agentkit";
 import { getPendingFile } from "../file-context";
 import { ipfsGatewayUrl } from "@/lib/ipfs-gateway";
+import {
+  describePaidFailure,
+  hederaPaidRequest,
+  markPaid,
+  summarizePayment,
+} from "@/lib/agent/x402-hedera";
+import type { HederaNetwork } from "@/lib/hedera/client";
 import type { TurnWorkflowState } from "../workflow-state";
 import { PAID_X402_TOOLS } from "../workflow-state";
 
@@ -86,16 +93,88 @@ function markPaidSuccess(workflow?: TurnWorkflowState) {
   if (workflow) workflow.agenta.paidTaskSucceeded = true;
 }
 
+/** Paid multipart upload on Hedera: native HBAR through x402, same result shape as the Base path. */
+async function paidStoreOnHedera(args: {
+  network: HederaNetwork;
+  endpoint: string;
+  filename: string;
+  conversationId?: string;
+  workflow?: TurnWorkflowState;
+}): Promise<string> {
+  const pending = getPendingFile(args.conversationId);
+  if (!pending) return "No file attached. Ask the user to upload a file.";
+
+  const buffer = Buffer.from(pending.base64, "base64");
+  const form = new FormData();
+  form.append("file", new File([buffer], args.filename, { type: pending.mimeType }));
+
+  const result = await hederaPaidRequest({
+    network: args.network,
+    url: args.endpoint,
+    init: { method: "POST", body: form },
+    workflow: args.workflow,
+  });
+  if (!result.ok) return describePaidFailure(result);
+
+  const json = await result.response.json().catch(() => null);
+  const cid = json?.data?.cid ?? json?.cid ?? "unknown";
+  markPaid(args.workflow, result.payment);
+  return JSON.stringify({
+    success: true,
+    cid,
+    filename: args.filename,
+    sizeBytes: buffer.length,
+    ipfsUrl: ipfsGatewayUrl(cid),
+    payment: summarizePayment(result.payment, result.ledger),
+    logLine: `✅ Paid ${result.payment?.amountHbar ?? 0} HBAR, file stored — CID: ${String(cid).slice(0, 20)}...`,
+  });
+}
+
+/** Paid binary retrieval on Hedera. */
+async function paidRetrieveOnHedera(args: {
+  network: HederaNetwork;
+  endpoint: string;
+  cid: string;
+  workflow?: TurnWorkflowState;
+}): Promise<string> {
+  const result = await hederaPaidRequest({
+    network: args.network,
+    url: `${args.endpoint}?cid=${encodeURIComponent(args.cid)}`,
+    init: { method: "GET" },
+    workflow: args.workflow,
+  });
+  if (!result.ok) return describePaidFailure(result);
+
+  const contentType = result.response.headers.get("content-type") || "application/octet-stream";
+  const returnedCid = result.response.headers.get("X-CID") || args.cid;
+  const arrayBuffer = await result.response.arrayBuffer();
+  const base64 = Buffer.from(arrayBuffer).toString("base64");
+  markPaid(args.workflow, result.payment);
+  return JSON.stringify({
+    success: true,
+    cid: returnedCid,
+    contentType,
+    sizeBytes: arrayBuffer.byteLength,
+    base64Content: base64.slice(0, 100) + "...[truncated]",
+    ipfsUrl: ipfsGatewayUrl(returnedCid),
+    payment: summarizePayment(result.payment, result.ledger),
+    logLine: `✅ Paid ${result.payment?.amountHbar ?? 0} HBAR, file retrieved — ${ipfsGatewayUrl(returnedCid)}`,
+  });
+}
+
 export function getPinataTools(
   walletProvider?: WalletProvider,
   options?: {
     conversationId?: string;
     workflow?: TurnWorkflowState;
     paymentsEnabled?: boolean;
+    /** Set on a Hedera network: the paid tools then pay in native HBAR instead of Permit2 USDC. */
+    hederaNetwork?: HederaNetwork;
   },
 ) {
   const conversationId = options?.conversationId;
   const workflow = options?.workflow;
+  const hederaNetwork = options?.hederaNetwork;
   const paymentsEnabled = options?.paymentsEnabled !== false;
 
   return {
@@ -157,7 +236,7 @@ For permanent paid storage via AgentB, use paidStoreFile instead.`,
     }),
 
     paidStoreFile: tool({
-      description: `Pay AgentB IPFS storage $0.1 USDC via x402 and upload a file.
+      description: `Pay AgentB IPFS storage via x402 and upload a file ($0.1 USDC on Base, 2 HBAR on Hedera).
 ALWAYS call discoverService first to get the endpoint.
 Use this — NOT X402ActionProvider — for file uploads (multipart/form-data).`,
       inputSchema: z.object({
@@ -165,6 +244,9 @@ Use this — NOT X402ActionProvider — for file uploads (multipart/form-data).`
         endpoint: z.string().describe("/upload endpoint URL from discoverService"),
       }),
       execute: async ({ filename, endpoint }): Promise<string> => {
+        if (hederaNetwork) {
+          return paidStoreOnHedera({ network: hederaNetwork, endpoint, filename, conversationId, workflow });
+        }
         if (!paymentsEnabled || !walletProvider) {
           return "Paid storage is available on Base Sepolia and Base. Switch the header network to pay with Permit2.";
         }
@@ -217,13 +299,16 @@ Use this — NOT X402ActionProvider — for file uploads (multipart/form-data).`
     }),
 
     paidRetrieveFile: tool({
-      description: `Pay AgentB IPFS storage $0.005 USDC via x402 and retrieve a file by CID.
+      description: `Pay AgentB IPFS storage via x402 and retrieve a file by CID ($0.005 USDC on Base, 0.1 HBAR on Hedera).
 ALWAYS call discoverService first. Returns gateway URL and truncated base64.`,
       inputSchema: z.object({
         cid: z.string(),
         endpoint: z.string().describe("/retrieve endpoint URL from discoverService"),
       }),
       execute: async ({ cid, endpoint }): Promise<string> => {
+        if (hederaNetwork) {
+          return paidRetrieveOnHedera({ network: hederaNetwork, endpoint, cid, workflow });
+        }
         if (!paymentsEnabled || !walletProvider) {
           return "Paid retrieval is available on Base Sepolia and Base. Switch the header network to pay with Permit2.";
         }

@@ -11,6 +11,7 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
+    "test": "npx tsx --test \"lib/**/*.test.ts\"",
     "eval": "EVAL_REPLAY=1 npx tsx scripts/eval-run.ts"
   },
   "dependencies": {

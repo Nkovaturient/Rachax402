@@ -35,7 +35,8 @@ import { AgentReputationABI as MainnetReputationABI } from "../../../ABI/mainnet
 import { AgentIdentityABI as TestnetIdentityABI } from "../../../ABI/testnet/AgentIdentityABI.js";
 import { AgentReputationABI as TestnetReputationABI } from "../../../ABI/testnet/AgentReputationABI.js";
 import { getHederaContracts, getHederaNetwork } from "@/lib/hedera/client";
-import { HEDERA_X402_NOT_READY } from "@/lib/network/selection";
+import { hederaInvokeJsonRoute } from "@/lib/agent/x402-hedera";
+import { HEDERA_REPUTATION_NOT_READY } from "@/lib/network/selection";
 
 const DEFAULT_IDENTITY_MAINNET =
   "0x2Ad463E1f6783e610504A1027D6AdE8b2DcF10b2" as Address;
@@ -266,14 +267,23 @@ Accepts legacy keys (analyze, store, retrieve) or any capability tag.`,
 
     invokeX402Route: tool({
       description: `Invoke a JSON x402 route (POST/GET). For multipart/binary use paidStoreFile or paidRetrieveFile.
-Call discoverService first. Body must be JSON-serializable.`,
+Call discoverService first. Body must be JSON-serializable.
+On Hedera this pays in native HBAR from AgentA's own account, within a per-payment cap and a per-turn budget, and only to allowlisted payees.`,
       inputSchema: z.object({
         endpoint: z.string(),
         method: z.enum(["GET", "POST"]).default("POST"),
         body: z.record(z.string(), z.unknown()).optional(),
       }),
       execute: async ({ endpoint, method, body }): Promise<string> => {
-        if (hedera) return HEDERA_X402_NOT_READY;
+        if (hedera) {
+          return hederaInvokeJsonRoute({
+            network: getHederaNetwork(activeId),
+            endpoint,
+            method,
+            body,
+            workflow,
+          });
+        }
         if (!walletProvider) {
           return "invokeX402Route requires wallet provider (AgentA only)";
         }
@@ -354,7 +364,7 @@ Call discoverService first. Body must be JSON-serializable.`,
         comment,
         proofCID,
       }): Promise<string> => {
-        if (hedera) return HEDERA_X402_NOT_READY;
+        if (hedera) return HEDERA_REPUTATION_NOT_READY;
         if (workflow && !workflow.agenta.paidTaskSucceeded) {
           return "Blocked: postReputation requires a successful x402 task in this turn first.";
         }

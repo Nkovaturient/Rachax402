@@ -25,7 +25,7 @@ import {
 } from "@/lib/hedera/client";
 import { getSdgBasePrompt } from "./system-prompts/sdg-base";
 import { resolveRelease, updatePromptHash } from "@/lib/agent/release";
-import type { TurnWorkflowState } from "./workflow-state";
+import { resetTurnWorkflowState, type TurnWorkflowState } from "./workflow-state";
 
 /**
  * Converts AgentKit tools from AI SDK v4 format (`parameters`) to v5 format (`inputSchema`).
@@ -82,6 +82,8 @@ type Agent = {
   model: any;
   maxSteps: number;
   releaseId: string;
+  /** The turn state the tools were built with; reset on every cache hit. */
+  workflow?: TurnWorkflowState;
 };
 
 export const agentCache = new Map<string, Agent>();
@@ -179,12 +181,13 @@ async function createAgentaAgent(
         ...getPinataTools(undefined, {
           conversationId: options?.conversationId,
           workflow: options?.workflow,
-          paymentsEnabled: false,
+          hederaNetwork: hederaNet,
         }),
         ...getHederaStatusTools(requestedNetwork),
       },
       maxSteps: 15,
       releaseId,
+      workflow: options?.workflow,
     };
   }
 
@@ -238,6 +241,7 @@ async function createAgentaAgent(
     tools,
     maxSteps: 15,
     releaseId,
+    workflow: options?.workflow,
   };
 }
 
@@ -288,7 +292,10 @@ export async function createAgent(options?: {
   const networkId = isSdgSlug(slug) ? "sdg" : await resolveRequestNetworkId();
   const cacheKey = `${slug}:${networkId}:${options?.conversationId ?? "default"}`;
   const cached = agentCache.get(cacheKey);
-  if (cached) return cached;
+  if (cached) {
+    if (cached.workflow) resetTurnWorkflowState(cached.workflow);
+    return cached;
+  }
 
   const release = await resolveRelease(slug);
 

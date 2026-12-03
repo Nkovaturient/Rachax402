@@ -20,8 +20,9 @@ export const DEMO_NETWORK_IDS = [
 
 export type DemoNetworkId = (typeof DEMO_NETWORK_IDS)[number];
 
-export const HEDERA_X402_NOT_READY =
-  "Hedera x402 payments are not wired yet. This network discovers ERC-8004 services and reads the HCS audit topic. Switch the header to Base Sepolia or Base to pay with Permit2.";
+/** Hedera payments work (native HBAR via x402); reputation waits for the registries to be redeployed in tinybars. */
+export const HEDERA_REPUTATION_NOT_READY =
+  "Hedera reputation posting opens once the ERC-8004 registries are redeployed with tinybar units. The paid task itself is unaffected; skip reputation on Hedera for now.";
 
 export function isHederaMainnetReady(): boolean {
   return process.env.NEXT_PUBLIC_HEDERA_MAINNET_READY === "true";
@@ -79,9 +80,9 @@ export function arenaHeaderLabel(id: DemoNetworkId): string {
     case NETWORK_BASE_MAINNET:
       return "AgentA · ERC-8004 · x402 · Pinata · Base";
     case NETWORK_HEDERA_TESTNET:
-      return "AgentA · ERC-8004 · HCS · Hedera Testnet";
+      return "AgentA · ERC-8004 · x402 · HCS · Hedera Testnet";
     case NETWORK_HEDERA_MAINNET:
-      return "AgentA · ERC-8004 · HCS · Hedera Mainnet";
+      return "AgentA · ERC-8004 · x402 · HCS · Hedera Mainnet";
     default: {
       const _exhaustive: never = id;
       return _exhaustive;

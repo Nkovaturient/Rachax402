@@ -1,6 +1,8 @@
 import { tool } from "ai";
 import { z } from "zod";
 import {
+  describeMissingOperator,
+  describeMissingTopic,
   fetchAccountInfo,
   fetchHcsTopicMessages,
   getHashScanAccountUrl,
@@ -9,8 +11,9 @@ import {
   getHederaNetwork,
   getHederaOperatorConfig,
 } from "@/lib/hedera/client";
+import { describePayerPolicy } from "@/lib/agent/x402-hedera";
 
-/** Read-only Mirror Node views. No key material. */
+/** Read-only views of AgentA's Hedera account, audit topic and spending limits. No key material. */
 export function getHederaStatusTools(networkId: string) {
   const network = getHederaNetwork(networkId);
   const operator = getHederaOperatorConfig();
@@ -22,6 +25,8 @@ export function getHederaStatusTools(networkId: string) {
         "Read the AgentA Hedera account balance from Mirror Node. Use this on Hedera instead of the CDP wallet.",
       inputSchema: z.object({}),
       execute: async (): Promise<string> => {
+        const problem = describeMissingOperator(operator);
+        if (problem) return JSON.stringify({ configured: false, problem });
         const info = await fetchAccountInfo(operator.accountId, network);
         return JSON.stringify({
           network,
@@ -29,9 +34,10 @@ export function getHederaStatusTools(networkId: string) {
           hbarBalance: info?.hbarBalance ?? null,
           evmAddress: info?.evm_address ?? null,
           hashScan: getHashScanAccountUrl(operator.accountId, network),
-          identityRegistry: contracts.identityRegistry,
-          reputationRegistry: contracts.reputationRegistry,
-          treasuryGuard: contracts.treasuryGuard,
+          registriesDeployed: Boolean(contracts.identityRegistry && contracts.reputationRegistry),
+          identityRegistry: contracts.identityRegistry || null,
+          reputationRegistry: contracts.reputationRegistry || null,
+          treasuryGuard: contracts.treasuryGuard || null,
         });
       },
     }),
@@ -42,6 +48,8 @@ export function getHederaStatusTools(networkId: string) {
         limit: z.number().int().min(1).max(20).optional(),
       }),
       execute: async ({ limit }): Promise<string> => {
+        const problem = describeMissingTopic(operator);
+        if (problem) return JSON.stringify({ configured: false, problem });
         const messages = await fetchHcsTopicMessages(
           operator.topicId,
           limit ?? 5,
@@ -60,6 +68,12 @@ export function getHederaStatusTools(networkId: string) {
           })),
         });
       },
+    }),
+    readHederaPayerPolicy: tool({
+      description:
+        "Show what AgentA may spend on Hedera: per-payment cap, per-turn budget and the accounts it is allowed to pay. Use it when the user asks about limits or a payment was refused.",
+      inputSchema: z.object({}),
+      execute: async (): Promise<string> => JSON.stringify(describePayerPolicy(network)),
     }),
   };
 }

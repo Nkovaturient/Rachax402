@@ -35,6 +35,8 @@ const nextConfig = {
     "@x402/core",
     "@x402/core/server",
     "@x402/express",
+    // Hedera x402 client (AgentA pays in HBAR); ships its own @hiero-ledger/sdk
+    "@x402/hedera",
 
     // Coinbase AgentKit + CDP
     "@coinbase/agentkit",
