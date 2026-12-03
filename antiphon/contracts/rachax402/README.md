@@ -165,12 +165,12 @@ REPUTATION_REGISTRY_DEPLOYMENT_TX_HASH=0x8d838194a700bb36723804d918df19359a8e540
 |---|---|
 | `/src/AgentIdentityRegistry.sol` | Agent registration, CID storage, capability-tag discovery |
 | `/src/AgentReputationRegistry.sol` | Ratings, reputation scores, rate limiting |
-| `/src/AgentTreasuryGuard.sol` | On-chain DeFi & treasury policy guardrails (per-tx cap, approval threshold, 24h limit, slippage cap, router allowlist) |
+| `/src/AgentTreasuryGuard.sol` | Enforced HBAR → token swap on SaucerSwap V1: per-tx and daily caps, owner approval above a threshold, on-chain slippage floor, pinned recipient, owner ≠ operator |
 | `/test/AgentIdentityRegistry.t.sol` | Unit tests for Identity contract |
 | `/test/AgentReputationRegistry.t.sol` | Unit tests for Reputation contract |
 | `/test/unit/AgentTreasuryGuard.t.sol` | Unit & fuzz tests for AgentTreasuryGuard |
 | `/script/Deploy.s.sol` | Deploys both contracts in order (recommended) |
-| `/script/DeployHedera.s.sol` | Deploys Identity, Reputation, and AgentTreasuryGuard on Hedera Testnet (296) / Mainnet (295) |
+| `/script/DeployHedera.s.sol` | Deploys Identity, Reputation, and AgentTreasuryGuard on Hedera Testnet (296) / Mainnet (295); `runGuardOnly()` redeploys just the Guard |
 | `/script/DeployAgentIdentityRegistry.s.sol` | Standalone Identity deploy |
 | `/script/DeployAgentReputationRegistry.s.sol` | Standalone Reputation deploy (reads `AGENT_IDENTITY_REGISTRY` from env) |
 
@@ -412,9 +412,17 @@ REPUTATION_REGISTRY_DEPLOYMENT_TX    = https://basescan.org/address/0x96EE446A83
 
 ## Hedera Deployment (`AgentIdentityRegistry`, `AgentReputationRegistry`, `AgentTreasuryGuard`)
 
-`AgentTreasuryGuard.sol` enforces on-chain autonomous DeFi guardrails on Hedera (per-transaction spend cap, human-approval threshold, rolling UTC-day spend limit, slippage ceiling in bps, and allowlisted SaucerSwap V1/V2 + WHBAR routers) while emitting `ActionApproved`, `ActionRejected`, and `ActionExecuted` events for HashScan and HCS verification.
-
 The app header **Hedera Testnet** reads these registries and the HCS audit topic. Hedera Mainnet is not deployed.
+
+**`AgentTreasuryGuard`: one typed swap, enforced on-chain.** The operator (the agent's hot key) can only call `swapExactHbarForTokens`: HBAR in, an allowlisted token out, through an allowlisted SaucerSwap V1 router. The Guard encodes the router call itself and never forwards caller calldata.
+
+- **Caps:** a per-transaction cap, a rolling UTC-day limit and an approval threshold. The owner lifts only the threshold, with `approveSwap` (single-use, bound to operator + router + path + amount, expires within 1 day); the other two caps always bind.
+- **Slippage:** `amountOutMin` must reach `quote × (1 − maxSlippageBps)`, with the quote read from the router in the same transaction. It is not an oracle: an already-manipulated pool passes, and the caps bound that loss. The delivered amount is measured, and the swap reverts below `amountOutMin`.
+- **Recipient:** tokens go to an owner-set address (default: the deployer), never the operator. The Guard never holds tokens.
+- **Roles never overlap:** the owner administers and cannot trade; the operator trades and cannot administer. The Guard refuses an owner equal to the operator.
+- **Allowlists:** routers and tokens are separate lists, so a token can never be called as a router. The script picks the ids by chain id: testnet router `0.0.19264`, WHBAR `0.0.15058`, USDC `0.0.5449`; mainnet router `0.0.3045981`, WHBAR `0.0.1456986`, USDC `0.0.456858`.
+- **Views:** `previewSwap(...)` returns the exact decision and its reason without sending anything. `evaluateAndRecordAction` only records a verdict (ledger or dry run); never call it before a swap, it would count the amount twice.
+- **Limits:** HBAR → token only, SaucerSwap V1 only. The recipient must be able to receive the output HTS token: accounts from `npm run hedera:accounts` and auto-created accounts auto-associate, any other account must associate first or the swap reverts (nothing is lost). A real swap has not been run yet; make the first one 1 HBAR.
 
 **Status: redeploy pending.** The first testnet deployment is retired. Do not use it:
 
@@ -424,13 +432,27 @@ The app header **Hedera Testnet** reads these registries and the HCS audit topic
 
 **Units.** On Hedera, `msg.value` and balances inside contracts are tinybars. The contracts keep their `*Wei` names; read them as tinybars. Only the JSON-RPC relay (Hashio) speaks weibars. `DeployHedera.s.sol` takes `*_TINYBARS` env values (defaults: fee 0.01 HBAR, stake 0.05 HBAR, guard 10 / 50 / 5 HBAR per tx / day / approval) and rejects weibar-scale values.
 
-- **Test, then deploy on Hedera Testnet (Chain ID 296) / Mainnet (Chain ID 295).** The deployer is the key in `HEDERA_PRIVATE_KEY` and becomes owner of all three contracts, so it must be the new AgentA key:
+**Deploy on Hedera Testnet (Chain ID 296) / Mainnet (Chain ID 295).**
+
+1. **Owner key:** `npm run hedera:accounts -- --roles guardAdmin` in `antiphon/server`, then copy its `GUARD_ADMIN_ACCOUNT_ID` and `GUARD_ADMIN_PRIVATE_KEY` lines into `contracts/rachax402/.env` unchanged, and delete any old `HEDERA_PRIVATE_KEY` line there (it was AgentA's). The deployer owns all three contracts and must not be AgentA's key.
+2. **Operator:** set `AGENT_OPERATOR_ADDRESS` to AgentA's EVM address (required; the script refuses an empty value or the deployer). Optional: `GUARD_SWAP_RECIPIENT`, and `GUARD_OWNER_ADDRESS` (for example a Safe; two-step, it must call `acceptOwnership`).
+3. **Test, rehearse, deploy.** Gas is about 60 HBAR for all three contracts and about 20 for the Guard alone (an estimate at the relay-quoted price). Add `--sig "runGuardOnly()"` to either `forge script` line to redeploy only the Guard and keep the registries. Load the env and test:
 ```bash
-cd antiphon/contracts/rachax402
-forge test --offline
-forge script script/DeployHedera.s.sol:DeployHedera --rpc-url $HEDERA_TESTNET_RPC_URL --private-key $HEDERA_PRIVATE_KEY --broadcast --legacy --slow -vvv
+cd antiphon/contracts/rachax402 && forge test --offline && set -a && source .env && set +a
 ```
-- After deploying: record the three addresses here, copy them into the `.env` files, then run `npm run hedera:topic -- --announce` in `antiphon/server`.
+Rehearse (no `--broadcast`, sends nothing):
+```bash
+forge script script/DeployHedera.s.sol:DeployHedera --rpc-url $HEDERA_TESTNET_RPC_URL --private-key $GUARD_ADMIN_PRIVATE_KEY --legacy -vvv
+```
+Deploy for real:
+```bash
+forge script script/DeployHedera.s.sol:DeployHedera --rpc-url $HEDERA_TESTNET_RPC_URL --private-key $GUARD_ADMIN_PRIVATE_KEY --broadcast --legacy --slow -vvv
+```
+4. **Fund the Guard** (it holds nothing after deploy). The relay divides values by 1e10, so `20ether` is 20 HBAR (the contract sees 20 × 1e8 tinybars). Do not send value from a `forge script`:
+```bash
+cast send <GUARD_ADDRESS> --value 20ether --rpc-url $HEDERA_TESTNET_RPC_URL --private-key $GUARD_ADMIN_PRIVATE_KEY --legacy
+```
+5. **After deploying:** copy the three addresses into the `.env` files, then run `npm run hedera:topic -- --announce` in `antiphon/server`.
 
 ---
 
