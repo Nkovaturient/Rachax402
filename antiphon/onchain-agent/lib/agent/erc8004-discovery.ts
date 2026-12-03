@@ -120,7 +120,8 @@ export function resolveDiscoveryMode(networkIdFromWallet?: string): DiscoveryMod
   if (nid === "base-mainnet" || nid === "base") return "base-mainnet";
 
   const reg = (process.env.ERC8004_IDENTITY_REGISTRY || "").toLowerCase();
-  if (reg === HEDERA_TESTNET_CONTRACTS.identityRegistry.toLowerCase()) {
+  // An unset Hedera registry is "" and must not match an unset env var.
+  if (reg && reg === HEDERA_TESTNET_CONTRACTS.identityRegistry.toLowerCase()) {
     return "hedera-testnet";
   }
   if (reg === DEFAULT_IDENTITY_MAINNET.toLowerCase()) return "base-mainnet";
@@ -222,6 +223,12 @@ export async function discoverOnChainService(
 
   const { identity: IDENTITY_REGISTRY, reputation: REPUTATION_REGISTRY } =
     registryAddresses(mode);
+  if (!IDENTITY_REGISTRY) {
+    return {
+      found: false,
+      error: `No ERC-8004 IdentityRegistry is configured for ${mode}. The Hedera registries are being redeployed with tinybar units; until HEDERA_${mode === "hedera-mainnet" ? "MAINNET" : "TESTNET"}_IDENTITY_REGISTRY is set, ask the user for the service URL and check it with verifyServiceHealth before paying.`,
+    };
+  }
   const IDENTITY_ABI = usesPaginatedV2Abi
     ? MainnetIdentityABI
     : TestnetIdentityABI;

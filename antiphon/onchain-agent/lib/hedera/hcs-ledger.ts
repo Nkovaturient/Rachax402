@@ -3,6 +3,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma.client";
 import {
   createHederaClient,
+  describeMissingOperator,
+  describeMissingTopic,
   fetchHcsTopicMessages,
   getHashScanTopicUrl,
   getHashScanTxUrl,
@@ -106,8 +108,22 @@ export async function submitHcsAuditMessage(
   payload: Record<string, unknown>,
   network: HederaNetwork = getHederaNetwork(),
 ): Promise<HcsSubmissionResult> {
-  const { topicId } = getHederaOperatorConfig();
-  const topicHashScanUrl = getHashScanTopicUrl(topicId, network);
+  const operator = getHederaOperatorConfig();
+  const { topicId } = operator;
+  const topicHashScanUrl = topicId ? getHashScanTopicUrl(topicId, network) : "";
+
+  const topicProblem = describeMissingTopic(operator);
+  if (topicProblem) {
+    return {
+      submitted: false,
+      topicId,
+      sequenceNumber: null,
+      hcsTxId: null,
+      topicHashScanUrl,
+      txHashScanUrl: null,
+      error: topicProblem,
+    };
+  }
 
   const { client, operatorKey } = createHederaClient(network);
   if (!operatorKey) {
@@ -119,7 +135,7 @@ export async function submitHcsAuditMessage(
       hcsTxId: null,
       topicHashScanUrl,
       txHashScanUrl: null,
-      error: "HEDERA_PRIVATE_KEY not configured",
+      error: describeMissingOperator(operator) ?? "HEDERA_PRIVATE_KEY not configured",
     };
   }
 
@@ -382,7 +398,7 @@ export async function getLedgerSummaryAndEntries(limit = 50): Promise<{
 }> {
   const network = getHederaNetwork();
   const { topicId } = getHederaOperatorConfig();
-  const topicHashScanUrl = getHashScanTopicUrl(topicId, network);
+  const topicHashScanUrl = topicId ? getHashScanTopicUrl(topicId, network) : "";
 
   let entries: RecordedLedgerEntry[] = [];
   let decisions: RecordedDefiDecision[] = [];
