@@ -4,7 +4,12 @@
 
 > x402 payment-gated **DataAnalyzer** + **IpfsStorage** (Pinata backend). Discovered by AgentA via ERC-8004 on Base Sepolia.
 
-Live servers still settle **Base USDC via Permit2**. `@x402/hedera` is installed and `scripts/setup-hedera.js` can create an AgentB account plus the HCS topic. Blocky402 settlement is the next slice. The UI network switch does not change these processes.
+Paid rails, quoted side by side on every endpoint:
+
+- **Base USDC** — CDP / x402.org facilitator, Permit2. Existing rail, unchanged.
+- **Hedera Testnet** — native HBAR via **Blocky402** (`https://api.testnet.blocky402.com`). Fixed quotes (no live rate on the payment path, so the 402 and the retry always agree): `0.2 HBAR` analyze · `2 HBAR` upload · `0.1 HBAR` retrieve. HTS USDC (`0.0.429274`) is quoted too when `HEDERA_HTS_USDC_ENABLED=1`.
+
+If Blocky402 does not advertise `hedera:testnet` at boot, that process drops the Hedera rail and keeps serving Base; `/health` reports which rails are live and the facilitator's fee-payer. AgentA still refuses Hedera payments until the next slice — the Hedera rail is proven with `npm run x402:hedera`.
 
 ---
 

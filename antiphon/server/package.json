@@ -9,7 +9,8 @@
     "dev:agent": "node agentB-server.js",
     "dev:both": "concurrently \"node pinata-server.js\" \"node agentB-server.js\"",
     "start": "node pinata-server.js",
-    "test": "node test-client.js"
+    "test": "node test-client.js",
+    "x402:hedera": "node scripts/hedera-paid-request.js"
   },
   "keywords": [
     "x402",

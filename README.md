@@ -62,7 +62,7 @@ flowchart LR
 The header switch writes cookie `antiphon-network`. It overrides `NETWORK_ID` for AgentA. `NETWORK_ID` is the fallback when the cookie is absent.
 
 - **Base Sepolia / Base** — ERC-8004 discovery and Permit2 x402 on that chain.
-- **Hedera Testnet** — discovery on the Hedera registries, plus live Mirror Node reads of account `0.0.4528625` and HCS topic `0.0.11703950`. Payments stay on Base until Blocky402 is wired.
+- **Hedera Testnet** — discovery on the Hedera registries, live Mirror Node reads of account `0.0.4528625` and HCS topic `0.0.11703950`, and **paid x402 settlement in native HBAR via Blocky402**. Fixed quotes: `0.2 HBAR` analyze · `2 HBAR` upload · `0.1 HBAR` retrieve (HTS USDC optional). AgentA's own paid calls switch over in the next slice; prove the rails today with `cd antiphon/server && npm run x402:hedera`.
 - **Hedera Mainnet** — shown, disabled, until `NEXT_PUBLIC_HEDERA_MAINNET_READY=true`.
 
 ### Run Hedera Testnet
