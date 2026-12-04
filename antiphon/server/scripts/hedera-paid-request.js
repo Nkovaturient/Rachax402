@@ -8,7 +8,8 @@
  * Usage:
  *   node scripts/hedera-paid-request.js                  # POST /upload (2 HBAR)
  *   node scripts/hedera-paid-request.js retrieve <cid>   # GET /retrieve (0.1 HBAR)
- *   node scripts/hedera-paid-request.js analyze          # POST /analyze (0.2 HBAR)
+ *   node scripts/hedera-paid-request.js analyze          # free Pinata pin, then POST /analyze (0.2 HBAR)
+ *   node scripts/hedera-paid-request.js analyze <cid>    # POST /analyze with that CID (0.2 HBAR)
  *
  * Env: HEDERA_ACCOUNT_ID, HEDERA_PRIVATE_KEY (payer, testnet)
  *      SERVER_URL (default http://localhost:8000)
@@ -21,12 +22,14 @@ import { ExactHederaScheme } from '@x402/hedera/exact/client';
 import { createClientHederaSigner } from '@x402/hedera';
 import { PrivateKey } from '@hiero-ledger/sdk';
 import dotenv from 'dotenv';
+import { uploadFileToPinata } from '../initPinata.js';
 
 dotenv.config();
 
 const HEDERA_TESTNET = 'hedera:testnet';
 const HBAR_ASSET = '0.0.0';
 const HBAR_PRICES = { analyze: '20000000', upload: '200000000', retrieve: '10000000' };
+const PROOF_CSV = 'id,name,value\n1,alpha,10\n2,beta,20\n3,gamma,30\n';
 
 const [target = 'upload', arg] = process.argv.slice(2);
 const SERVER_URL = (process.env.SERVER_URL || 'http://localhost:8000').replace(/\/+$/, '');
@@ -63,9 +66,15 @@ const httpClient = new x402HTTPClient(client);
 const fetchWithPayment = wrapFetchWithPayment(fetch, client);
 
 console.log(`🤖 Payer: ${ACCOUNT_ID} (${HEDERA_TESTNET})`);
+
+let inputCID = arg;
+if (target === 'analyze' && !inputCID) {
+  inputCID = await stageProofCsv();
+}
+
 console.log(`🌐 Target: ${SERVER_URL}/${target} — ${HBAR_PRICES[target] / 1e8} HBAR\n`);
 
-const response = await fetchWithPayment(...buildRequest(target, arg));
+const response = await fetchWithPayment(...buildRequest(target, inputCID));
 const body = await readBody(response);
 
 if (!response.ok) {
@@ -112,19 +121,38 @@ function buildRequest(endpoint, cid) {
 
   if (endpoint === 'upload') {
     const form = new FormData();
-    const csv = 'id,name,value\n1,alpha,10\n2,beta,20\n3,gamma,30\n';
-    form.append('file', new Blob([csv], { type: 'text/csv' }), 'hedera-x402-proof.csv');
+    form.append('file', new Blob([PROOF_CSV], { type: 'text/csv' }), 'hedera-x402-proof.csv');
     return [`${SERVER_URL}/upload`, { method: 'POST', body: form }];
   }
 
+  if (!cid) throw new Error('analyze needs a CID. Run without one to pin a CSV first, or pass a CID.');
   return [
     `${SERVER_URL}/analyze`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ inputCID: cid || 'bafkreig6xv5nwphfmvcnektpnojts33jqcuam7bmye2pb54adnrtccjlsu' }),
+      body: JSON.stringify({ inputCID: cid }),
     },
   ];
+}
+
+/**
+ * Pin the proof CSV with the platform Pinata key. No x402 payment.
+ *
+ * @returns {Promise<string>} Pinned CID
+ */
+async function stageProofCsv() {
+  const file = new Blob([PROOF_CSV], { type: 'text/csv' });
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const { cid, url } = await uploadFileToPinata({
+    name: 'hedera-x402-proof.csv',
+    type: 'text/csv',
+    size: buffer.length,
+    buffer,
+  });
+  console.log(`📎 Staged CSV (unpaid): ${cid}`);
+  console.log(`   ${url}`);
+  return cid;
 }
 
 /**

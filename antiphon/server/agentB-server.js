@@ -130,9 +130,8 @@ const routes = {
           bodyParams: {
             inputCID: {
               type: 'string',
-              description: 'IPFS Content Identifier (CID) of the CSV dataset to analyze',
+              description: 'IPFS CID of a CSV pinned before this call. There is no default.',
               required: true,
-              example: 'bafkreig6xv5nwphfmvcnektpnojts33jqcuam7bmye2pb54adnrtccjlsu',
             },
             requirements: {
               type: 'string',
