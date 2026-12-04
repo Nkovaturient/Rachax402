@@ -358,8 +358,8 @@ export async function discoverOnChainService(
 
   const fallbackBase =
     capabilityInput === "analyze" || tag === "csv-analysis"
-      ? "https://rachax402-analyzer-service.up.railway.app"
-      : "https://rachax402-storacha-service.up.railway.app";
+      ? "https://rachax402-analyzer.vercel.app"
+      : "https://rachax402-services.vercel.app";
   const suffix = resolvedRoutePath ?? "/analyze";
 
   return {
