@@ -23,7 +23,7 @@ export async function pinFileToPinata(
   }
 
   const form = new FormData();
-  form.append("file", new Blob([buffer], { type: mimeType }), filename);
+  form.append("file", new Blob([new Uint8Array(buffer)], { type: mimeType }), filename);
   form.append("pinataMetadata", JSON.stringify({ name: filename }));
 
   const res = await fetch("https://api.pinata.cloud/pinning/pinFileToIPFS", {

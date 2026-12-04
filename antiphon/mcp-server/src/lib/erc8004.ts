@@ -1,4 +1,4 @@
-import { createPublicClient, http, type Address } from "viem";
+import { createPublicClient, http, type Address, type PublicClient } from "viem";
 import { baseSepolia } from "viem/chains";
 import {
   IDENTITY_REGISTRY,
@@ -7,10 +7,12 @@ import {
   LEGACY_CAPABILITY_ALIASES,
 } from "./contracts.js";
 import { ipfsGatewayUrl } from "./pinata.js";
+import { ANALYZER_SERVICE_URL, STORAGE_SERVICE_URL } from "./services.js";
 import { AgentIdentityABI as IDENTITY_ABI } from "./abi/AgentIdentityABI.js";
 import { AgentReputationABI as REPUTATION_ABI } from "./abi/AgentReputationABI.js";
 
-const publicClient = createPublicClient({ transport: http(RPC_URL), chain: baseSepolia });
+// Annotated so declaration emit does not have to name viem's internal types; the cast is needed because Base chains add OP-stack formatters.
+const publicClient = createPublicClient({ transport: http(RPC_URL), chain: baseSepolia }) as PublicClient;
 
 export { publicClient };
 
@@ -142,10 +144,7 @@ export async function discoverBestAgent(
     };
   }
 
-  const fallbackBase =
-    capability === "analyze" || tag === "csv-analysis"
-      ? "https://rachax402-analyzer-service.up.railway.app"
-      : "https://rachax402-storacha-service.up.railway.app";
+  const fallbackBase = capability === "analyze" || tag === "csv-analysis" ? ANALYZER_SERVICE_URL : STORAGE_SERVICE_URL;
 
   return {
     found: true,
