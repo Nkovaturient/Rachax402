@@ -1,7 +1,7 @@
 {
   "name": "@antiphon/mcp-server",
   "version": "0.2.0",
-  "description": "MCP server exposing ERC-8004 agent discovery, x402 payment, and Pinata IPFS staging",
+  "description": "MCP server exposing ERC-8004 agent discovery, x402 v2 payments (Base Sepolia + Hedera Testnet), and Pinata IPFS staging",
   "type": "module",
   "bin": {
     "antiphon-mcp": "./dist/index.js"
@@ -9,12 +9,17 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "test": "tsx --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "live-check": "npm run build --silent && node dist/live-check.js"
   },
   "keywords": [
     "mcp",
     "erc-8004",
     "x402",
+    "hedera",
+    "base",
     "pinata",
     "agentkit",
     "antiphon"
@@ -23,8 +28,17 @@
   "license": "ISC",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.27.0",
+    "@x402/core": "^2.33.0",
+    "@x402/evm": "^2.33.0",
+    "@x402/fetch": "^2.33.0",
+    "@x402/hedera": "^2.33.0",
     "dotenv": "^17.3.1",
-    "viem": "^2.45.1",
+    "viem": "^2.48.11",
     "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
   }
 }
