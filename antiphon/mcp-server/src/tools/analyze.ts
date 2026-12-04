@@ -1,7 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { pinFileToPinata, ipfsGatewayUrl } from "../lib/pinata.js";
-import { fetchWithX402Payment } from "../lib/x402.js";
+import { pinFileToPinata } from "../lib/pinata.js";
+import { paidFetch, paymentSummary } from "../lib/x402.js";
+import { isRecord, paidFailure, readPaidBody, toolError, toolText } from "../lib/paid-tool.js";
 
 export function registerAnalyzeTools(server: McpServer) {
   server.tool(
@@ -16,27 +17,24 @@ export function registerAnalyzeTools(server: McpServer) {
         const buffer = Buffer.from(base64CsvData, "base64");
         const { cid, url } = await pinFileToPinata(buffer, filename, "text/csv");
 
-        return {
-          content: [{
-            type: "text" as const,
-            text: JSON.stringify({
-              inputCID: cid,
-              filename,
-              sizeBytes: buffer.length,
-              ipfsUrl: url,
-            }),
-          }],
-        };
+        return toolText(
+          JSON.stringify({
+            inputCID: cid,
+            filename,
+            sizeBytes: buffer.length,
+            ipfsUrl: url,
+          }),
+        );
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
-        return { content: [{ type: "text" as const, text: `Pinata staging failed: ${msg}` }], isError: true };
+        return toolError(`Pinata staging failed: ${msg}`);
       }
     }
   );
 
   server.tool(
     "analyze_csv",
-    "Pay the DataAnalyzer service via x402 and submit a CSV for statistical analysis. Requires an inputCID from stage_csv and the endpoint URL from discover_service. Returns resultCID with analysis stats and insights.",
+    "Pay the DataAnalyzer service via x402 (native HBAR on Hedera Testnet or USDC on Base Sepolia) and submit a CSV for statistical analysis. Requires an inputCID from stage_csv and the endpoint URL from discover_service. Returns resultCID with analysis stats and insights, plus a payment receipt (settlement transaction and explorer link).",
     {
       endpoint: z.string().describe("DataAnalyzer /analyze endpoint URL from discover_service"),
       inputCID: z.string().describe("IPFS CID of the staged CSV from stage_csv"),
@@ -44,22 +42,18 @@ export function registerAnalyzeTools(server: McpServer) {
     },
     async ({ endpoint, inputCID, requirements }) => {
       try {
-        const res = await fetchWithX402Payment(endpoint, {
+        const out = await paidFetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ inputCID, requirements }),
         });
+        if (!out.ok) return paidFailure("Analysis request failed", out);
 
-        if (!res.ok) {
-          const text = await res.text().catch(() => `HTTP ${res.status}`);
-          return { content: [{ type: "text" as const, text: `Analysis request failed (${res.status}): ${text}` }], isError: true };
-        }
-
-        const result = await res.json();
-        return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
+        const data = await readPaidBody(out.response);
+        return toolText(JSON.stringify({ ...(isRecord(data) ? data : { data }), payment: paymentSummary(out) }, null, 2));
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
-        return { content: [{ type: "text" as const, text: `analyze_csv failed: ${msg}` }], isError: true };
+        return toolError(`analyze_csv failed: ${msg}`);
       }
     }
   );

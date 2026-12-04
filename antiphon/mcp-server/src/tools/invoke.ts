@@ -1,11 +1,12 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { fetchWithX402Payment } from "../lib/x402.js";
+import { paidFetch, paymentSummary } from "../lib/x402.js";
+import { paidFailure, readPaidBody, toolError, toolText } from "../lib/paid-tool.js";
 
 export function registerInvokeTools(server: McpServer) {
   server.tool(
     "invoke_x402_route",
-    "Invoke a JSON x402 route (GET/POST). Call discover_service first. For multipart/binary use store_file or retrieve_file.",
+    "Invoke a JSON x402 route (GET/POST), paying with native HBAR on Hedera Testnet or USDC on Base Sepolia. Call discover_service first. For multipart/binary use store_file or retrieve_file. Returns the service's data plus a payment receipt (settlement transaction and explorer link); a refused payment says which guard stopped it and that nothing was spent.",
     {
       endpoint: z.string().describe("Full endpoint URL from discover_service"),
       method: z.enum(["GET", "POST"]).default("POST"),
@@ -13,25 +14,18 @@ export function registerInvokeTools(server: McpServer) {
     },
     async ({ endpoint, method, body }) => {
       try {
-        const res = await fetchWithX402Payment(endpoint, {
+        const out = await paidFetch(endpoint, {
           method,
           headers: method === "POST" ? { "Content-Type": "application/json" } : undefined,
           body: method === "POST" && body ? JSON.stringify(body) : undefined,
         });
+        if (!out.ok) return paidFailure("x402 request failed", out);
 
-        if (!res.ok) {
-          const text = await res.text().catch(() => `HTTP ${res.status}`);
-          return {
-            content: [{ type: "text" as const, text: `x402 request failed (${res.status}): ${text}` }],
-            isError: true,
-          };
-        }
-
-        const text = await res.text();
-        return { content: [{ type: "text" as const, text }] };
+        const data = await readPaidBody(out.response);
+        return toolText(JSON.stringify({ success: true, data, payment: paymentSummary(out) }));
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
-        return { content: [{ type: "text" as const, text: `invoke_x402_route failed: ${msg}` }], isError: true };
+        return toolError(`invoke_x402_route failed: ${msg}`);
       }
     },
   );

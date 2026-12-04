@@ -1,12 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { fetchWithX402Payment } from "../lib/x402.js";
+import { paidFetch, paymentSummary } from "../lib/x402.js";
 import { ipfsGatewayUrl } from "../lib/pinata.js";
+import { isRecord, paidFailure, readPaidBody, toolError, toolText } from "../lib/paid-tool.js";
 
 export function registerStorageTools(server: McpServer) {
   server.tool(
     "store_file",
-    "Pay AgentB IPFS storage via x402 and upload a file. Requires endpoint from discover_service('store').",
+    "Pay AgentB IPFS storage via x402 (native HBAR on Hedera Testnet or USDC on Base Sepolia) and upload a file. Requires endpoint from discover_service('store'). Returns the CID plus a payment receipt (settlement transaction and explorer link).",
     {
       base64Data: z.string().describe("Base64-encoded file content"),
       filename: z.string().describe("Original filename with extension e.g. 'report.pdf'"),
@@ -20,39 +21,35 @@ export function registerStorageTools(server: McpServer) {
         const formData = new FormData();
         formData.append("file", file);
 
-        const res = await fetchWithX402Payment(endpoint, {
+        const out = await paidFetch(endpoint, {
           method: "POST",
           body: formData,
         });
+        if (!out.ok) return paidFailure("Upload failed", out);
 
-        if (!res.ok) {
-          const text = await res.text().catch(() => `HTTP ${res.status}`);
-          return { content: [{ type: "text" as const, text: `Upload failed (${res.status}): ${text}` }], isError: true };
-        }
+        const result = await readPaidBody(out.response);
+        const body = isRecord(result) ? result : {};
+        const nested = isRecord(body.data) ? body.data : {};
+        const cid = nested.cid ?? body.cid ?? "unknown";
 
-        const result = await res.json() as { data?: { cid?: string }; cid?: string };
-        const cid = result?.data?.cid ?? result?.cid ?? "unknown";
-
-        return {
-          content: [{
-            type: "text" as const,
-            text: JSON.stringify({
-              success: true, cid, filename,
-              sizeBytes: buffer.length,
-              ipfsUrl: ipfsGatewayUrl(String(cid)),
-            }),
-          }],
-        };
+        return toolText(
+          JSON.stringify({
+            success: true, cid, filename,
+            sizeBytes: buffer.length,
+            ipfsUrl: ipfsGatewayUrl(String(cid)),
+            payment: paymentSummary(out),
+          }),
+        );
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
-        return { content: [{ type: "text" as const, text: `store_file failed: ${msg}` }], isError: true };
+        return toolError(`store_file failed: ${msg}`);
       }
     }
   );
 
   server.tool(
     "retrieve_file",
-    "Pay AgentB IPFS storage via x402 and retrieve a file by CID.",
+    "Pay AgentB IPFS storage via x402 (native HBAR on Hedera Testnet or USDC on Base Sepolia) and retrieve a file by CID. Returns file metadata plus a payment receipt (settlement transaction and explorer link).",
     {
       cid: z.string().describe("IPFS CID of the file to retrieve"),
       endpoint: z.string().describe("IPFS /retrieve endpoint URL from discover_service"),
@@ -60,34 +57,29 @@ export function registerStorageTools(server: McpServer) {
     async ({ cid, endpoint }) => {
       try {
         const url = `${endpoint}?cid=${encodeURIComponent(cid)}`;
-        const res = await fetchWithX402Payment(url, { method: "GET" });
+        const out = await paidFetch(url, { method: "GET" });
+        if (!out.ok) return paidFailure("Retrieve failed", out);
 
-        if (!res.ok) {
-          const text = await res.text().catch(() => `HTTP ${res.status}`);
-          return { content: [{ type: "text" as const, text: `Retrieve failed (${res.status}): ${text}` }], isError: true };
-        }
-
+        const res = out.response;
         const contentType = res.headers.get("content-type") || "application/octet-stream";
         const returnedCid = res.headers.get("X-CID") || cid;
         const arrayBuffer = await res.arrayBuffer();
         const sizeKb = (arrayBuffer.byteLength / 1024).toFixed(1);
 
-        return {
-          content: [{
-            type: "text" as const,
-            text: JSON.stringify({
-              success: true,
-              cid: returnedCid,
-              contentType,
-              sizeBytes: arrayBuffer.byteLength,
-              ipfsUrl: ipfsGatewayUrl(returnedCid),
-              note: `Retrieved ${sizeKb}KB. Access via IPFS gateway URL.`,
-            }),
-          }],
-        };
+        return toolText(
+          JSON.stringify({
+            success: true,
+            cid: returnedCid,
+            contentType,
+            sizeBytes: arrayBuffer.byteLength,
+            ipfsUrl: ipfsGatewayUrl(returnedCid),
+            note: `Retrieved ${sizeKb}KB. Access via IPFS gateway URL.`,
+            payment: paymentSummary(out),
+          }),
+        );
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
-        return { content: [{ type: "text" as const, text: `retrieve_file failed: ${msg}` }], isError: true };
+        return toolError(`retrieve_file failed: ${msg}`);
       }
     }
   );
