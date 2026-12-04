@@ -22,6 +22,14 @@ import {
   type CostLedgerInput,
 } from "./x402-hedera";
 import { createTurnWorkflowState } from "@/app/api/agent/workflow-state";
+import { describeMissingTopic, getHederaOperatorConfig } from "@/lib/hedera/client";
+
+// Hermetic by construction. Three early runs of this suite wrote COST rows to the live audit topic: the shell
+// exported real credentials, and tests without an injected recorder fell through to the default HCS writer.
+// HCS is append-only, so those rows are permanent. Clear everything that writer reads before any test can run.
+for (const name of ["HEDERA_ACCOUNT_ID", "HEDERA_PRIVATE_KEY", "HEDERA_HCS_TOPIC_ID", "HEDERA_LEDGER_TOPIC_ID"]) {
+  delete process.env[name];
+}
 
 const AGENT_B = "0.0.2002";
 const PINATA = "0.0.2003";
@@ -357,5 +365,14 @@ describe("ledgerCategoryForUrl", () => {
     assert.equal(ledgerCategoryForUrl("https://x.test/retrieve?cid=abc"), "data");
     assert.equal(ledgerCategoryForUrl("https://x.test/analyze"), "subcontract");
     assert.equal(ledgerCategoryForUrl("garbage"), "subcontract");
+  });
+});
+
+describe("hermetic guard", () => {
+  it("leaves the default HCS writer with no topic and no key, so no test can append to the live ledger", () => {
+    const cfg = getHederaOperatorConfig();
+    assert.equal(cfg.topicId, "");
+    assert.equal(cfg.privateKeyRaw, "");
+    assert.match(describeMissingTopic(cfg) ?? "", /HEDERA_HCS_TOPIC_ID is not set/);
   });
 });
