@@ -8,7 +8,7 @@ const markdownComponents: Components = {
   a: ({ href, children, ...props }) => (
     <a
       href={href}
-      className="text-[#00d4aa] underline underline-offset-2 hover:text-[#34d399]"
+      className="text-[#5eead4] underline underline-offset-2 hover:text-[#7ee2b8]"
       target="_blank"
       rel="noopener noreferrer"
       {...props}
@@ -17,54 +17,54 @@ const markdownComponents: Components = {
     </a>
   ),
   h2: ({ children }) => (
-    <h2 className="text-base font-semibold text-[#e2e8f0] mt-4 mb-2 first:mt-0">
+    <h2 className="text-[15px] font-medium text-primary mt-4 mb-2 first:mt-0">
       {children}
     </h2>
   ),
   h3: ({ children }) => (
-    <h3 className="text-sm font-semibold text-[#cbd5e1] mt-3 mb-1.5">
+    <h3 className="text-[13.5px] font-medium text-primary/90 mt-3 mb-1.5">
       {children}
     </h3>
   ),
   p: ({ children }) => (
-    <p className="text-sm text-[#e2e8f0] leading-relaxed my-2 first:mt-0 last:mb-0">
+    <p className="text-[13px] text-[#e9e4d9] leading-relaxed my-2 first:mt-0 last:mb-0">
       {children}
     </p>
   ),
   ul: ({ children }) => (
-    <ul className="text-sm text-[#cbd5e1] my-2 pl-5 list-disc space-y-1">
+    <ul className="text-[13px] text-[#d8d2c6] my-2 pl-5 list-disc space-y-1">
       {children}
     </ul>
   ),
   ol: ({ children }) => (
-    <ol className="text-sm text-[#cbd5e1] my-2 pl-5 list-decimal space-y-1">
+    <ol className="text-[13px] text-[#d8d2c6] my-2 pl-5 list-decimal space-y-1">
       {children}
     </ol>
   ),
   li: ({ children }) => <li className="leading-relaxed">{children}</li>,
   blockquote: ({ children }) => (
-    <blockquote className="border-l-2 border-[#8b5cf6]/60 pl-3 my-2 text-[#94a3b8] italic text-sm">
+    <blockquote className="border-l-2 border-[#b39dfa]/50 pl-3 my-2 text-[#a9a296] italic text-[13px]">
       {children}
     </blockquote>
   ),
   table: ({ children }) => (
-    <div className="my-3 overflow-x-auto rounded-lg border border-white/10">
+    <div className="my-3 overflow-x-auto rounded-lg border border-white/[0.08]">
       <table className="min-w-full text-sm">{children}</table>
     </div>
   ),
   thead: ({ children }) => (
-    <thead className="bg-white/5 text-[#e2e8f0]">{children}</thead>
+    <thead className="bg-white/[0.04] text-[#f6f1e6]">{children}</thead>
   ),
   tbody: ({ children }) => <tbody className="divide-y divide-white/5">{children}</tbody>,
   tr: ({ children }) => <tr>{children}</tr>,
   th: ({ children }) => (
-    <th className="px-3 py-2 text-left font-medium text-[#e2e8f0]">{children}</th>
+    <th className="px-3 py-2 text-left font-medium text-[#f6f1e6]">{children}</th>
   ),
   td: ({ children }) => (
-    <td className="px-3 py-2 text-[#cbd5e1]">{children}</td>
+    <td className="px-3 py-2 text-[#d8d2c6]">{children}</td>
   ),
   pre: ({ children }) => (
-    <pre className="my-2 overflow-x-auto rounded-lg bg-black/40 border border-white/10 p-3 text-xs font-mono text-[#cbd5e1]">
+    <pre className="my-2 overflow-x-auto rounded-lg bg-black/40 border border-white/[0.08] p-3 text-[11.5px] font-mono text-[#d8d2c6]">
       {children}
     </pre>
   ),
@@ -72,23 +72,23 @@ const markdownComponents: Components = {
     const isBlock = Boolean(className?.includes("language-"));
     if (isBlock) {
       return (
-        <code className={`${className ?? ""} text-[#a78bfa]`} {...props}>
+        <code className={`${className ?? ""} text-[#b39dfa]`} {...props}>
           {children}
         </code>
       );
     }
     return (
       <code
-        className="bg-white/10 rounded px-1.5 py-0.5 text-xs font-mono text-[#a78bfa]"
+        className="bg-white/10 rounded px-1.5 py-0.5 text-xs font-mono text-[#b39dfa]"
         {...props}
       >
         {children}
       </code>
     );
   },
-  hr: () => <hr className="my-4 border-white/10" />,
+  hr: () => <hr className="my-4 border-white/[0.08]" />,
   strong: ({ children }) => (
-    <strong className="font-semibold text-[#f1f5f9]">{children}</strong>
+    <strong className="font-medium text-[#f6f1e6]">{children}</strong>
   ),
 };
 

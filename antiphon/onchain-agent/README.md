@@ -148,43 +148,76 @@ npm run dev               # http://localhost:3000
 
 Sign in at `/login`, then open **AgentA** at `/agent/agenta` or browse SDG agents at `/marketplace`.
 
+</details>
+
 ## MCP Server (`../mcp-server/`)
 
-Standalone MCP server exposing the same ERC-8004 + x402 + Pinata capabilities to any LLM host via stdio transport.
+[![MCP](https://img.shields.io/badge/MCP-stdio-7c3aed?style=flat-square)](https://modelcontextprotocol.io/) [![x402](https://img.shields.io/badge/x402-v2_only-10b981?style=flat-square)](https://www.x402.org/) [![Base](https://img.shields.io/badge/Base-Sepolia_USDC-0052FF?style=flat-square)](https://docs.base.org/) [![Hedera](https://img.shields.io/badge/Hedera-Testnet_HBAR-222222?style=flat-square)](https://docs.hedera.com/) ![Tests](https://img.shields.io/badge/tests-hermetic-success?style=flat-square)
 
-Add to `.cursor/mcp.json`:
+Any MCP host (Cursor, Claude Desktop) can discover, pay for and use the x402 services over stdio. It speaks x402 **v2** only and pays on whichever rail you configure.
+
+| | 🔵 Base Sepolia | 🟣 Hedera Testnet |
+|---|---|---|
+| **On when** | `RACHAX402_PRIVATE_KEY` is set | `HEDERA_ACCOUNT_ID` + `HEDERA_PRIVATE_KEY` are set |
+| **Pays** | USDC via Permit2 | native HBAR via Blocky402 |
+| **Guards** | Base Sepolia only · USDC only · $1 per payment | HBAR only · payee allowlist · `HEDERA_X402_MAX_HBAR` per payment · `HEDERA_X402_TURN_BUDGET_HBAR` per run (both default 5) |
+| **Payer needs** | testnet USDC + a one-time Permit2 allowance | testnet HBAR |
+
+- **Both rails on?** Hedera goes first (`X402_PREFERRED_RAIL=base` flips it). A guard that refuses one rail never blocks the other.
+- **Every paid result is a receipt:** amount, rail, settlement tx and a HashScan/BaseScan link. A refusal names the guard and says nothing was spent.
+
+### Tools
+
+| Tool | What it does | Cost |
+|------|--------------|------|
+| `discover_service` | ERC-8004 capability → endpoint, price, reputation | free |
+| `list_capabilities` | Capability tags with a registered agent | free |
+| `get_agent_reputation` | On-chain reputation score for an agent | free |
+| `stage_csv` | CSV → Pinata IPFS → `inputCID` | free |
+| `analyze_csv` | `inputCID` → stats + insights | 💸 x402 |
+| `store_file` | Upload a file → CID | 💸 x402 |
+| `retrieve_file` | Fetch a file by CID | 💸 x402 |
+| `invoke_x402_route` | Call any JSON x402 route (GET/POST) | 💸 x402 |
+| `check_can_rate` | ERC-8004 rate-limit check | free |
+| `post_reputation` | On-chain 1–5 rating with proof CID | gas |
+
+### Setup
+
+```bash
+cd mcp-server
+npm install && npm run build
+cp .env.example .env     # enable at least one rail
+```
+
+- **Pinata:** `PINATA_JWT` (free CSV staging) · optional `PINATA_GATEWAY`.
+- **Base:** `RACHAX402_PRIVATE_KEY` (also signs reputation) · `X402_NETWORK=eip155:84532` (the only accepted value).
+- **Hedera:** payees `AGENT_B_HEDERA_ACCOUNT_ID` + `PINATA_HEDERA_ACCOUNT_ID` (or `HEDERA_X402_ALLOWED_PAYEES`). Ids come from env only; none are hard-coded.
+
+### Connect
+
+Cursor `.cursor/mcp.json`, or Claude Desktop `~/Library/Application Support/Claude/claude_desktop_config.json`:
+
 ```json
 {
   "mcpServers": {
-    "rachax402": {
-      "command": "node",
-      "args": ["/absolute/path/to/mcp-server/dist/index.js"]
-    }
+    "rachax402": { "command": "node", "args": ["/absolute/path/to/mcp-server/dist/index.js"] }
   }
 }
 ```
 
-**Exposed tools:** `discover_service` · `stage_csv` · `analyze_csv` · `store_file` · `retrieve_file` · 
-`get_agent_reputation` · `check_can_rate` · `post_reputation`
+Keys stay in `mcp-server/.env`, which the server reads itself, so the config holds no secrets. On start the server logs its limits to stderr (never keys).
 
-### Tools Exposed
+### Check it live
 
-| Tool | Description |
-|------|-------------|
-| `discover_service` | Query ERC-8004 for capability → endpoint, price, reputation |
-| `get_agent_reputation` | Read on-chain reputation score for any agent address |
-| `stage_csv` | Free upload CSV to Pinata IPFS → inputCID |
-| `analyze_csv` | Pay DataAnalyzer via x402, submit inputCID → resultCID + stats |
-| `store_file` | Pay IpfsStorage via x402, upload file → CID |
-| `retrieve_file` | Pay IpfsStorage via x402, retrieve by CID |
-| `check_can_rate` | Check ERC-8004 rate limit before posting reputation |
-| `post_reputation` | Post on-chain 1–5 rating with proof CID |
-
-```sh
+```bash
 cd mcp-server
-npm install && npm run build
-cp .env.example .env   # fill in RACHAX402_PRIVATE_KEY + PINATA_JWT
+npm run live-check                  # dry run: real 402s, real guards and signing, nothing sent or spent
+npm run live-check -- --pay         # then pay for ONE analysis through the server (asks first)
+npm run live-check -- --rail base   # one rail only: hedera | base
 ```
+
+- `--pay` needs `PINATA_JWT` (it stages a sample CSV) or `--input-cid <cid>`, and costs about 0.2 HBAR or 0.01 USDC.
+- `npm test` is hermetic: a local mock 402 service, throwaway keys, non-loopback sockets blocked. Every guard has a test that fails when the guard is broken.
 
 ---
 
@@ -204,22 +237,6 @@ docker run -p 3000:3000 --env-file .env \
 ```
 
 </details>
-
-
-### Connect to Claude Desktop
-
-Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "rachax402": {
-      "command": "node",
-      "args": ["/absolute/path/to/mcp-server/dist/index.js"]
-    }
-  }
-}
-```
 
 ## x402 Payment Flow (AgentA only)
 

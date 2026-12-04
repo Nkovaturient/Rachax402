@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GlassPanel } from "@/app/components/ui/GlassPanel";
 
 interface SlugStats {
   runs: number;
@@ -51,10 +50,10 @@ interface SessionsResponse {
 
 function KpiCard({ label, value }: { label: string; value: string }) {
   return (
-    <GlassPanel variant="card" className="p-3 min-w-[120px] flex-1">
-      <p className="text-[10px] text-muted uppercase tracking-wide">{label}</p>
-      <p className="text-xl font-mono font-bold mt-1 text-primary">{value}</p>
-    </GlassPanel>
+    <div className="flex min-w-[118px] flex-1 flex-col gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.025] px-3.5 py-3">
+      <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted">{label}</p>
+      <p className="num text-[18px] font-medium leading-none text-primary">{value}</p>
+    </div>
   );
 }
 
@@ -65,6 +64,18 @@ function pct(n: number | null) {
 function ms(n: number) {
   return n >= 1000 ? `${(n / 1000).toFixed(1)}s` : `${n}ms`;
 }
+
+function SectionHeading({ title, meta }: { title: string; meta?: string }) {
+  return (
+    <div className="mb-3 flex items-baseline justify-between gap-3">
+      <h2 className="label-caps">{title}</h2>
+      {meta && <span className="font-mono text-[10px] text-muted">{meta}</span>}
+    </div>
+  );
+}
+
+const TH = "py-2 pr-4 text-left font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted";
+const TD = "py-2 pr-4 text-[11.5px] text-secondary";
 
 export default function AdminPage() {
   const [data, setData] = useState<MetricsResponse | null>(null);
@@ -109,8 +120,9 @@ export default function AdminPage() {
     }
   }
 
-  if (error) return <p className="text-red-400 p-8">{error}</p>;
-  if (!data) return <p className="text-muted p-8">Loading…</p>;
+  if (error) return <p className="p-10 text-[13px] text-red-300">{error}</p>;
+  if (!data)
+    return <p className="p-10 text-[13px] text-muted">Loading ops metrics…</p>;
 
   const sentryUrl = process.env.NEXT_PUBLIC_SENTRY_ORG_URL ?? "https://sentry.io";
 
@@ -123,67 +135,78 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-10">
-      <div className="flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold text-primary">Antiphon Ops</h1>
+    <main className="shell space-y-12 py-12">
+      <header className="flex flex-col gap-4 border-b border-white/[0.08] pb-8 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="label-caps mb-3">Operations</p>
+          <h1 className="type-h2 text-primary">Antiphon ops</h1>
+          <p className="mt-3 font-mono text-[11px] text-muted">
+            Last 7 days · since {new Date(data.since).toLocaleDateString()}
+          </p>
+        </div>
         <a
           href={sentryUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs text-[#10b981] underline"
+          className="btn btn-ghost btn-sm self-start sm:self-auto"
         >
-          Sentry AI Agents →
+          Sentry AI agents ↗
         </a>
-      </div>
-      <p className="text-[11px] text-muted">Last 7 days · {new Date(data.since).toLocaleDateString()}</p>
+      </header>
 
-      {/* AgentA */}
       <section>
-        <h2 className="label-caps text-muted text-[10px] mb-3">AgentA (on-chain)</h2>
+        <SectionHeading title="AgentA · on-chain" />
         {agentaStats ? (
           <div className="flex flex-wrap gap-2">
             <KpiCard label="Runs" value={String(agentaStats.runs)} />
-            <KpiCard label="Tool Error Rate" value={pct(agentaStats.errorRate)} />
-            <KpiCard label="p95 Duration" value={ms(agentaStats.p95DurationMs)} />
-            <KpiCard label="x402 Success" value={pct(agentaStats.x402SuccessRate)} />
-            <KpiCard label="Total USDC" value={agentaStats.totalUsdc !== null ? `$${agentaStats.totalUsdc.toFixed(4)}` : "—"} />
+            <KpiCard label="Tool error rate" value={pct(agentaStats.errorRate)} />
+            <KpiCard label="p95 duration" value={ms(agentaStats.p95DurationMs)} />
+            <KpiCard label="x402 success" value={pct(agentaStats.x402SuccessRate)} />
+            <KpiCard
+              label="Total USDC"
+              value={agentaStats.totalUsdc !== null ? `$${agentaStats.totalUsdc.toFixed(4)}` : "—"}
+            />
           </div>
         ) : (
-          <p className="text-xs text-muted">No AgentA runs in window.</p>
+          <p className="text-[12px] text-muted">No AgentA runs in window.</p>
         )}
       </section>
 
-      {/* SDG overview */}
       <section>
-        <h2 className="label-caps text-muted text-[10px] mb-3">SDG Agents</h2>
+        <SectionHeading title="SDG agents" meta={`${sdgSlugs.length} active`} />
         {sdgSlugs.length === 0 ? (
-          <p className="text-xs text-muted">No SDG runs in window.</p>
+          <p className="text-[12px] text-muted">No SDG runs in window.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs font-mono border-collapse">
+          <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+            <table className="w-full border-collapse">
               <thead>
-                <tr className="text-muted text-[10px] uppercase">
-                  <th className="text-left py-1 pr-4">Agent</th>
-                  <th className="text-right py-1 pr-4">Runs</th>
-                  <th className="text-right py-1 pr-4">Err%</th>
-                  <th className="text-right py-1 pr-4">p95</th>
-                  <th className="text-right py-1 pr-4">Brief%</th>
-                  <th className="text-right py-1 pr-4">Citations avg</th>
-                  <th className="text-right py-1">Escalated%</th>
+                <tr className="border-b border-white/[0.08] bg-white/[0.02]">
+                  <th className={TH}>Agent</th>
+                  <th className={`${TH} text-right`}>Runs</th>
+                  <th className={`${TH} text-right`}>Err%</th>
+                  <th className={`${TH} text-right`}>p95</th>
+                  <th className={`${TH} text-right`}>Brief%</th>
+                  <th className={`${TH} text-right`}>Citations</th>
+                  <th className={`${TH} pr-0 text-right`}>Escalated%</th>
                 </tr>
               </thead>
               <tbody>
                 {sdgSlugs.map((slug) => {
                   const s = data.bySlug[slug];
                   return (
-                    <tr key={slug} className="border-t border-white/5">
-                      <td className="py-1.5 pr-4 text-[#8b5cf6]">{slug}</td>
-                      <td className="text-right py-1.5 pr-4 text-primary">{s.runs}</td>
-                      <td className="text-right py-1.5 pr-4 text-primary">{pct(s.errorRate)}</td>
-                      <td className="text-right py-1.5 pr-4 text-primary">{ms(s.p95DurationMs)}</td>
-                      <td className="text-right py-1.5 pr-4 text-primary">{pct(s.briefCompleteRate)}</td>
-                      <td className="text-right py-1.5 pr-4 text-primary">{s.citationAvg !== null ? s.citationAvg.toFixed(1) : "—"}</td>
-                      <td className="text-right py-1.5 text-primary">{pct(s.escalationRate)}</td>
+                    <tr
+                      key={slug}
+                      className="border-t border-white/[0.05] transition-colors hover:bg-white/[0.02]"
+                    >
+                      <td className={`${TD} font-mono text-[#b39dfa]`}>{slug}</td>
+                      <td className={`${TD} text-right`}>{s.runs}</td>
+                      <td className={`${TD} text-right`}>{pct(s.errorRate)}</td>
+                      <td className={`${TD} text-right`}>{ms(s.p95DurationMs)}</td>
+                      <td className={`${TD} text-right`}>{pct(s.briefCompleteRate)}</td>
+                      <td className={`${TD} text-right`}>
+                        {s.citationAvg !== null ? s.citationAvg.toFixed(1) : "—"}
+                      </td>
+                      <td className={`${TD} pr-0 text-right`}>{pct(s.escalationRate)}</td>
                     </tr>
                   );
                 })}
@@ -193,66 +216,67 @@ export default function AdminPage() {
         )}
       </section>
 
-      {/* Recent Sessions */}
       <section>
-        <h2 className="label-caps text-muted text-[10px] mb-3">Recent Sessions (Unified Tracing)</h2>
+        <SectionHeading title="Recent sessions · unified tracing" />
         {sessions && sessions.sessions.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs font-mono border-collapse">
+          <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+            <table className="w-full border-collapse">
               <thead>
-                <tr className="text-muted text-[10px] uppercase">
-                  <th className="text-left py-1 pr-4">Agent</th>
-                  <th className="text-left py-1 pr-4">Time</th>
-                  <th className="text-right py-1 pr-4">Duration</th>
-                  <th className="text-right py-1 pr-4">Tools</th>
-                  <th className="text-left py-1 pr-4">Sentry</th>
-                  <th className="text-left py-1">Entire</th>
+                <tr className="border-b border-white/[0.08] bg-white/[0.02]">
+                  <th className={TH}>Agent</th>
+                  <th className={TH}>Time</th>
+                  <th className={`${TH} text-right`}>Duration</th>
+                  <th className={`${TH} text-right`}>Tools</th>
+                  <th className={TH}>Sentry</th>
+                  <th className={`${TH} pr-0`}>Entire</th>
                 </tr>
               </thead>
               <tbody>
                 {sessions.sessions.map((s) => (
-                  <tr key={s.id} className="border-t border-white/5">
-                    <td className="py-1.5 pr-4 text-[#8b5cf6]">{s.agentSlug}</td>
-                    <td className="py-1.5 pr-4 text-primary">
-                      {new Date(s.createdAt).toLocaleString('en-US', { 
-                        month: 'short', 
-                        day: 'numeric', 
-                        hour: '2-digit', 
-                        minute: '2-digit' 
+                  <tr
+                    key={s.id}
+                    className="border-t border-white/[0.05] transition-colors hover:bg-white/[0.02]"
+                  >
+                    <td className={`${TD} font-mono text-[#b39dfa]`}>{s.agentSlug}</td>
+                    <td className={TD}>
+                      {new Date(s.createdAt).toLocaleString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
                       })}
                     </td>
-                    <td className="text-right py-1.5 pr-4 text-primary">
-                      {ms(s.metrics.totalDurationMs)}
-                    </td>
-                    <td className="text-right py-1.5 pr-4 text-primary">
-                      {s.metrics.toolCallCount}
-                    </td>
-                    <td className="py-1.5 pr-4">
+                    <td className={`${TD} text-right`}>{ms(s.metrics.totalDurationMs)}</td>
+                    <td className={`${TD} text-right`}>{s.metrics.toolCallCount}</td>
+                    <td className={TD}>
                       {s.sentryTraceId ? (
                         <a
                           href={`${sentryUrl}/performance/trace/${s.sentryTraceId}/`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[10px] text-[#10b981] underline"
+                          className="text-[#7ee2b8] underline underline-offset-2"
                         >
-                          View Trace
+                          Trace ↗
                         </a>
                       ) : (
-                        <span className="text-muted text-[10px]">—</span>
+                        <span className="text-muted">—</span>
                       )}
                     </td>
-                    <td className="py-1.5">
+                    <td className={`${TD} pr-0`}>
                       {s.entireOriginUrl || s.entireCheckpointId ? (
                         <a
-                          href={s.entireOriginUrl || `https://entire.io/rachax402/antiphon/session/${s.entireCheckpointId}`}
+                          href={
+                            s.entireOriginUrl ||
+                            `https://entire.io/rachax402/antiphon/session/${s.entireCheckpointId}`
+                          }
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[10px] text-[#8b5cf6] underline"
+                          className="text-[#b39dfa] underline underline-offset-2"
                         >
-                          View Session
+                          Session ↗
                         </a>
                       ) : (
-                        <span className="text-muted text-[10px]">—</span>
+                        <span className="text-muted">—</span>
                       )}
                     </td>
                   </tr>
@@ -261,31 +285,33 @@ export default function AdminPage() {
             </table>
           </div>
         ) : (
-          <p className="text-xs text-muted">No sessions recorded yet.</p>
+          <p className="text-[12px] text-muted">No sessions recorded yet.</p>
         )}
       </section>
 
-      {/* Release panel */}
       <section>
-        <h2 className="label-caps text-muted text-[10px] mb-3">Releases & Rollback</h2>
-        <div className="space-y-4">
+        <SectionHeading title="Releases & rollback" />
+        <div className="space-y-3">
           {Object.entries(releasesBySlug).map(([slug, rels]) => (
-            <GlassPanel key={slug} variant="card" className="p-4">
-              <p className="text-xs font-mono text-[#8b5cf6] mb-2">{slug}</p>
-              <div className="space-y-1">
+            <div key={slug} className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
+              <p className="mb-3 font-mono text-[11px] text-[#b39dfa]">{slug}</p>
+              <div className="space-y-1.5">
                 {rels.map((r) => (
-                  <div key={r.id} className="flex items-center gap-3 text-[11px] font-mono">
-                    <span className={r.isActive ? "text-[#10b981]" : "text-muted"}>
+                  <div
+                    key={r.id}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px]"
+                  >
+                    <span className={r.isActive ? "text-[#7ee2b8]" : "text-muted"}>
                       v{r.version} {r.isActive && "● active"}
                     </span>
-                    <span className="text-muted">{r.modelId}</span>
-                    <span className="text-muted/60">{r.promptHash}</span>
+                    <span className="text-secondary">{r.modelId}</span>
+                    <span className="text-muted/70">{r.promptHash}</span>
                     {!r.isActive && (
                       <button
                         type="button"
                         onClick={() => rollback(slug, r.version)}
                         disabled={rolling !== null}
-                        className="ml-auto text-[10px] px-2 py-0.5 rounded border border-white/10 hover:border-white/30 transition disabled:opacity-40"
+                        className="btn btn-ghost btn-sm ml-auto h-7 px-2.5 text-[10px] disabled:opacity-40"
                       >
                         {rolling === `${slug}@v${r.version}` ? "…" : "Rollback"}
                       </button>
@@ -293,7 +319,7 @@ export default function AdminPage() {
                   </div>
                 ))}
               </div>
-            </GlassPanel>
+            </div>
           ))}
         </div>
       </section>

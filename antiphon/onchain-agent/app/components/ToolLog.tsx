@@ -27,49 +27,42 @@ export function ToolLog({ events, agentSlug, compact }: Props) {
   const label = agentSlug ?? "agent";
 
   return (
-    <div className={`w-full ${compact ? "" : "max-w-2xl mt-2"}`}>
+    <div className={`w-full ${compact ? "" : "mt-2 max-w-2xl"}`}>
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex items-center gap-2 w-full px-4 py-2 rounded-t-xl glass-light border border-white/10 text-left hover:bg-white/[0.04] transition"
+        className="flex w-full items-center gap-2 rounded-t-lg border border-white/[0.09] bg-white/[0.03] px-3 py-2 text-left transition-colors hover:bg-white/[0.05]"
       >
-        <div className="w-2 h-2 rounded-full bg-[#10b981] animate-pulse" />
-        <span className="text-[10px] sm:text-xs font-mono text-[#94a3b8] flex-1">
+        <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#7ee2b8]" />
+        <span className="flex-1 font-mono text-[10px] text-secondary">
           {label}
-          <span className="text-white/30 ml-2">
+          <span className="ml-2 text-muted">
             {events.length} call{events.length !== 1 && "s"}
-            {pending > 0 && (
-              <span className="text-amber-400/70 ml-1">· {pending} running</span>
-            )}
+            {pending > 0 && <span className="ml-1 text-[#dfff00]/80">· {pending} running</span>}
           </span>
         </span>
-        <span className="text-[10px] text-white/30">{expanded ? "▾" : "▸"}</span>
+        <span className="text-[9px] text-muted">{expanded ? "▾" : "▸"}</span>
       </button>
 
       {expanded && (
-        <div className="rounded-b-xl bg-[#0d1117]/90 border border-t-0 border-white/10 overflow-y-auto max-h-72 min-h-24">
-          <div className="px-3 py-2 space-y-3">
+        <div className="max-h-72 min-h-24 overflow-y-auto rounded-b-lg border border-t-0 border-white/[0.09] bg-[#0b0a09]">
+          <div className="space-y-2 px-3 py-2.5">
             {events.map((e, i) => (
-              <div
-                key={i}
-                className="rounded-lg border border-white/5 bg-black/20 px-3 py-2"
-              >
-                <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+              <div key={i} className="rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2">
+                <div className="mb-1 flex flex-wrap items-center gap-2">
                   {e.status === "pending" ? (
-                    <span className="text-amber-400/70 shrink-0 animate-pulse text-xs">
-                      ⟳
-                    </span>
+                    <span className="shrink-0 animate-pulse text-[11px] text-[#dfff00]/70">⟳</span>
                   ) : (
-                    <span className="text-[#10b981]/70 shrink-0 text-xs">✓</span>
+                    <span className="shrink-0 text-[11px] text-[#7ee2b8]">✓</span>
                   )}
-                  <span className="text-[11px] font-mono font-medium text-[#8b5cf6] shrink-0">
+                  <span className="shrink-0 font-mono text-[10.5px] font-medium text-[#b39dfa]">
                     {e.tool}
                   </span>
                   {e.durationMs != null && e.status === "done" && (
-                    <span className="text-[10px] text-[#64748b]">{e.durationMs}ms</span>
+                    <span className="font-mono text-[9.5px] text-muted">{e.durationMs}ms</span>
                   )}
                 </div>
-                <div className="text-[11px] font-mono text-[#00d4aa]/90 break-all whitespace-pre-wrap leading-relaxed">
+                <div className="whitespace-pre-wrap break-all font-mono text-[10.5px] leading-relaxed text-secondary">
                   {e.status === "pending"
                     ? e.query
                       ? `q: ${e.query}…`

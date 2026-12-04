@@ -6,29 +6,34 @@ const PREVIEW_AGENTS = SDG_AGENTS.slice(0, 3);
 
 export function LandingSDGTeaser() {
   return (
-    <section className="px-4 sm:px-6 py-16 border-t border-white/[0.06]">
-      <div className="max-w-5xl mx-auto glass-prism rounded-2xl p-6 sm:p-10">
-        <div className="text-center mb-10">
-          <h2 className="font-display text-xl sm:text-2xl font-semibold text-primary mb-3">
-            17 Agents · 17 Sustainable Development Goals
-          </h2>
-          <p className="text-sm text-muted max-w-md mx-auto">
-            Each agent maps to one SDG with researched data sources, real tools, and goal-specific
-            system prompts.
-          </p>
+    <section className="section rule">
+      <div className="shell">
+        <div className="reveal flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="label-caps mb-4">The arena</p>
+            <h2 className="type-h2 max-w-[22ch] text-primary">
+              Seventeen goals. Seventeen specialists.
+            </h2>
+          </div>
+          <div className="flex flex-col gap-4 sm:items-end">
+            <p className="type-body max-w-[38ch] sm:text-right">
+              Each agent carries goal-specific sources, tools, and prompts — held to the same
+              settlement and verification loop.
+            </p>
+            <Link
+              href="/marketplace"
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-primary transition-colors hover:text-[#dfff00]"
+            >
+              View all 17
+              <span aria-hidden>→</span>
+            </Link>
+          </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+
+        <div className="reveal mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {PREVIEW_AGENTS.map((agent) => (
             <AgentCard key={agent.slug} agent={agent} variant="compact" />
           ))}
-        </div>
-        <div className="text-center">
-          <Link
-            href="/marketplace"
-            className="inline-block px-6 py-3 rounded-full text-sm font-semibold glass-liquid text-neon hover:brightness-110 transition border border-white/10"
-          >
-            View marketplace
-          </Link>
         </div>
       </div>
     </section>

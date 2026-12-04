@@ -44,7 +44,7 @@ function AgentChatPanelInner({
   className = "",
   hideToolLog = false,
   variant = "drawer",
-  accentColor = "#94a3b8",
+  accentColor = "#a9a296",
   conversationId = null,
   bindings,
 }: Props & { bindings: AgentChatBindings }) {
@@ -100,12 +100,10 @@ function AgentChatPanelInner({
     await sendMessage(msg || "Please process this file.", file ? { file } : undefined);
   };
 
-  const isCSV = selectedFile?.name.toLowerCase().endsWith(".csv");
-
   if (!hydrated) {
     return (
       <div className={`flex items-center justify-center p-8 ${className}`}>
-        <p className="text-sm text-[#94a3b8]">Loading conversation…</p>
+        <p className="text-[13px] text-muted">Loading conversation…</p>
       </div>
     );
   }
@@ -113,42 +111,34 @@ function AgentChatPanelInner({
   const sessionId = conversationId ?? bindings.conversationId;
 
   return (
-    <div className={`flex flex-col h-full min-h-0 ${className}`}>
-      <div
-        className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-white/[0.06] shrink-0"
-        style={isWorkspace ? { borderTopColor: `${accentColor}33` } : undefined}
-      >
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <div
-            className="w-2 h-2 rounded-full shrink-0 animate-pulse"
+    <div className={`flex h-full min-h-0 flex-col ${className}`}>
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span
+            aria-hidden
+            className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full"
             style={{ backgroundColor: accentColor }}
           />
-          <span className="text-[10px] sm:text-xs font-mono text-[#94a3b8] truncate">
-            {headerLabel}
-          </span>
+          <span className="truncate font-mono text-[10.5px] text-secondary">{headerLabel}</span>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex shrink-0 items-center gap-1.5">
           {isWorkspace && (
             <button
               type="button"
               disabled
               title="Coming soon"
-              className="text-[10px] text-[#64748b] px-2 py-1 rounded-md border border-white/10 opacity-50 cursor-not-allowed"
+              className="cursor-not-allowed rounded-md border border-white/[0.08] px-2 py-1 text-[10px] text-muted opacity-50"
             >
               New chat
             </button>
           )}
-          <button
-            type="button"
-            onClick={clearHistory}
-            className="text-xs text-[#64748b] hover:text-[#e2e8f0] px-2.5 py-1.5 rounded-lg hover:bg-white/5 border border-transparent hover:border-white/10"
-          >
+          <button type="button" onClick={clearHistory} className="btn btn-quiet btn-sm">
             Clear
           </button>
         </div>
       </div>
       {isWorkspace && sessionId && (
-        <p className="text-[10px] font-mono text-[#64748b] px-4 py-1 border-b border-white/[0.04] shrink-0 truncate">
+        <p className="shrink-0 truncate border-b border-white/[0.05] px-4 py-1 font-mono text-[10px] text-muted">
           session · {sessionId.slice(0, 12)}…
         </p>
       )}
@@ -156,22 +146,22 @@ function AgentChatPanelInner({
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
-        className={`flex-grow overflow-y-auto space-y-3 min-h-0 ${isWorkspace ? "p-4 lg:p-5" : "p-4"}`}
+        className={`min-h-0 flex-grow space-y-3 overflow-y-auto ${isWorkspace ? "p-4 lg:p-5" : "p-4"}`}
       >
         {messages.length === 0 && !isThinking && (
-          <div className="flex flex-col items-center text-center gap-4 py-6">
-            <p className="font-semibold text-[#e2e8f0]">{emptyTitle}</p>
+          <div className="flex flex-col items-center gap-4 py-8 text-center">
+            <p className="font-display text-[15px] font-medium text-primary">{emptyTitle}</p>
             {emptyHint && (
-              <p className="text-sm text-[#94a3b8] max-w-sm">{emptyHint}</p>
+              <p className="max-w-[42ch] text-[12.5px] leading-relaxed text-secondary">{emptyHint}</p>
             )}
             {exampleTasks.length > 0 && (
-              <div className="flex flex-col gap-2 w-full max-w-md">
+              <div className="flex w-full max-w-md flex-col gap-2 text-left">
                 {exampleTasks.map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setInput(t)}
-                    className="text-left text-xs px-3 py-2 rounded-lg border border-white/10 hover:border-white/20 text-[#94a3b8] hover:text-[#e2e8f0] transition"
+                    className="rounded-lg border border-white/[0.08] px-3 py-2 text-[11.5px] leading-relaxed text-secondary transition-colors hover:border-white/20 hover:text-primary"
                   >
                     {t}
                   </button>
@@ -187,12 +177,12 @@ function AgentChatPanelInner({
             className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`${bubbleMax} rounded-2xl px-4 py-3 ${
+              className={`${bubbleMax} rounded-xl px-3.5 py-2.5 ${
                 msg.sender === "user"
                   ? isWorkspace
-                    ? "text-[#0a0b0f] rounded-tr-sm"
-                    : "gradient-rachax text-white rounded-tr-sm"
-                  : "glass-light border border-white/10 rounded-tl-sm"
+                    ? "rounded-tr-sm text-[#0a0908]"
+                    : "gradient-rachax rounded-tr-sm"
+                  : "rounded-tl-sm border border-white/[0.09] bg-white/[0.035]"
               }`}
               style={
                 msg.sender === "user" && isWorkspace
@@ -203,7 +193,7 @@ function AgentChatPanelInner({
               {msg.sender === "agent" ? (
                 <AgentMarkdown content={msg.text || "…"} />
               ) : (
-                <p className="text-sm whitespace-pre-wrap">{msg.text}</p>
+                <p className="text-[13px] leading-relaxed whitespace-pre-wrap">{msg.text}</p>
               )}
             </div>
           </div>
@@ -211,13 +201,13 @@ function AgentChatPanelInner({
 
         {isThinking && messages[messages.length - 1]?.sender !== "agent" && (
           <div className="flex justify-start">
-            <div className="glass-light rounded-2xl px-4 py-3 flex items-center gap-2 border border-white/10">
-              <span className="text-sm italic text-[#94a3b8]">Reasoning…</span>
+            <div className="flex items-center gap-2 rounded-xl rounded-tl-sm border border-white/[0.09] bg-white/[0.035] px-3.5 py-2.5">
+              <span className="text-[12.5px] italic text-secondary">Reasoning…</span>
               <div className="flex gap-0.5">
                 {[0, 1, 2].map((i) => (
                   <div
                     key={i}
-                    className="w-1.5 h-1.5 rounded-full animate-bounce"
+                    className="h-1 w-1 animate-bounce rounded-full"
                     style={{
                       backgroundColor: accentColor,
                       animationDelay: `${i * 0.15}s`,
@@ -230,7 +220,7 @@ function AgentChatPanelInner({
         )}
       </div>
 
-      <div className="border-t border-white/5 p-3 space-y-2 glass-light shrink-0">
+      <div className="shrink-0 space-y-2 border-t border-white/[0.07] p-3">
         {!selectedFile ? (
           <div
             role="button"
@@ -248,16 +238,18 @@ function AgentChatPanelInner({
               if (f) setSelectedFile(f);
             }}
             onClick={() => fileInputRef.current?.click()}
-            className={`p-2 rounded-xl border border-dashed text-xs text-center cursor-pointer ${
-              isDragging ? "border-[#00d4aa] text-[#00d4aa]" : "border-white/15 text-[#64748b]"
+            className={`cursor-pointer rounded-lg border border-dashed px-3 py-2 text-center text-[11px] transition-colors ${
+              isDragging
+                ? "border-[#dfff00]/60 text-[#dfff00]"
+                : "border-white/[0.12] text-muted hover:border-white/25 hover:text-secondary"
             }`}
           >
             Drop CSV or file · or type CID
           </div>
         ) : (
-          <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-white/10 text-xs">
-            <span className="truncate flex-1 text-[#e2e8f0]">{selectedFile.name}</span>
-            <button type="button" onClick={() => setSelectedFile(null)}>
+          <div className="flex items-center gap-2 rounded-lg border border-white/[0.1] px-3 py-2 text-[11px]">
+            <span className="flex-1 truncate text-primary">{selectedFile.name}</span>
+            <button type="button" onClick={() => setSelectedFile(null)} aria-label="Remove file">
               ✕
             </button>
           </div>
@@ -280,25 +272,14 @@ function AgentChatPanelInner({
             onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
             disabled={isThinking}
             placeholder={placeholder}
-            className={
-              isWorkspace
-                ? "flex-grow p-3 rounded-xl glass border border-white/10 text-sm bg-white/[0.02] focus:outline-none focus:ring-1 focus:ring-[color:var(--chat-accent)]"
-                : "flex-grow p-3 rounded-xl glass border border-white/10 text-sm bg-white/[0.02] focus:outline-none focus:ring-1 focus:ring-[#8b5cf6]/50"
-            }
-            style={
-              isWorkspace ? ({ "--chat-accent": accentColor } as React.CSSProperties) : undefined
-            }
+            aria-label={placeholder}
+            className="field flex-grow !py-2.5"
           />
           <button
             type="button"
             onClick={handleSend}
             disabled={isThinking || (!input.trim() && !selectedFile)}
-            className={
-              isWorkspace
-                ? "px-5 py-3 rounded-xl font-semibold text-sm text-[#0a0b0f] disabled:opacity-40"
-                : "px-5 py-3 rounded-xl font-semibold text-sm gradient-rachax text-white disabled:opacity-40"
-            }
-            style={isWorkspace ? { backgroundColor: accentColor } : undefined}
+            className="btn btn-primary btn-sm h-10 px-4 disabled:opacity-40"
           >
             {isThinking ? "…" : "Send"}
           </button>

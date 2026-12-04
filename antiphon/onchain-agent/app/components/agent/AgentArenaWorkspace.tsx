@@ -16,49 +16,26 @@ import { ArenaToolsColumn } from "./arena/ArenaToolsColumn";
 type Mode = "dashboard" | "workspace";
 
 function ArenaNavButtons({
-  agent,
   mode,
   onOverview,
 }: {
-  agent: SDGAgent;
   mode: Mode;
   onOverview: () => void;
 }) {
   return (
-    <nav
-      className="flex w-full items-center justify-between gap-4 mb-4 shrink-0 arena-nav-btn"
-      style={{ ["--agent-accent" as string]: agent.accentColor }}
-      aria-label="Arena navigation"
-    >
-      <Link
-        href="/marketplace"
-        className="group inline-flex items-center gap-2 text-xs font-semibold tracking-wide px-4 py-2.5 rounded-xl glass-liquid accent-rim text-primary transition hover:brightness-110"
-      >
-        <span
-          className="inline-flex w-6 h-6 items-center justify-center rounded-md text-[10px] arena-nav-chip transition group-hover:scale-105"
-          aria-hidden
-        >
-          ←
-        </span>
+    <nav className="mb-5 flex w-full shrink-0 items-center justify-between gap-3" aria-label="Arena navigation">
+      <Link href="/marketplace" className="btn btn-ghost btn-sm">
+        <span aria-hidden>←</span>
         Marketplace
       </Link>
 
       {mode === "workspace" ? (
-        <button
-          type="button"
-          onClick={onOverview}
-          className="group inline-flex items-center gap-2 text-xs font-semibold tracking-wide px-4 py-2.5 rounded-xl glass-liquid accent-rim text-primary transition hover:brightness-110"
-        >
+        <button type="button" onClick={onOverview} className="btn btn-ghost btn-sm">
           Overview
-          <span
-            className="inline-flex w-6 h-6 items-center justify-center rounded-md text-[10px] arena-nav-chip transition group-hover:scale-105"
-            aria-hidden
-          >
-            →
-          </span>
+          <span aria-hidden>→</span>
         </button>
       ) : (
-        <span className="w-px h-9 opacity-0 pointer-events-none" aria-hidden />
+        <span className="w-px" aria-hidden />
       )}
     </nav>
   );
@@ -66,11 +43,11 @@ function ArenaNavButtons({
 
 function WorkspaceCompactHeader({ agent }: { agent: SDGAgent }) {
   return (
-    <div className="shrink-0 mb-3">
-      <p className="label-caps text-muted mb-0.5">SDG {String(agent.number).padStart(2, "0")}</p>
-      <h1 className="font-display text-lg font-bold text-primary truncate">
+    <div className="mb-3 shrink-0 border-b border-white/[0.08] pb-3">
+      <p className="label-caps mb-1">SDG {String(agent.number).padStart(2, "0")}</p>
+      <h1 className="font-display text-[17px] font-medium tracking-tight text-primary">
         {agent.name}
-        <span className="text-muted font-normal"> · {agent.role}</span>
+        <span className="font-normal text-muted"> · {agent.role}</span>
       </h1>
     </div>
   );
@@ -108,10 +85,10 @@ export function AgentArenaWorkspace({ agent }: { agent: SDGAgent }) {
 
   return (
     <div
-      className={`w-full mx-auto px-4 sm:px-6 flex flex-col min-h-0 ${
+      className={`mx-auto flex w-full flex-col ${
         isWorkspace
-          ? "max-w-[min(1400px,96vw)] h-[calc(100vh-5.5rem)] py-4"
-          : "max-w-6xl py-8"
+          ? "h-[calc(100vh-4rem)] max-w-[min(1400px,96vw)] px-4 py-4 sm:px-6"
+          : "max-w-6xl px-4 py-10 sm:px-6"
       }`}
       style={{ ["--agent-accent" as string]: agent.accentColor }}
     >
@@ -121,27 +98,23 @@ export function AgentArenaWorkspace({ agent }: { agent: SDGAgent }) {
         <ArenaHeaderBand agent={agent} />
       )}
 
-      <ArenaNavButtons agent={agent} mode={mode} onOverview={() => setMode("dashboard")} />
+      <ArenaNavButtons mode={mode} onOverview={() => setMode("dashboard")} />
 
       {mode === "dashboard" ? (
         <>
           <ArenaKpiRow agent={agent} />
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[420px]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <ArenaSystemsColumn agent={agent} />
             <div className="lg:col-span-6">
               <ArenaCenterHero agent={agent} />
             </div>
             <ArenaToolsColumn agent={agent} />
           </div>
-          <div className="mt-10 flex flex-col items-center gap-4">
-            <button
-              type="button"
-              onClick={openWorkspace}
-              className="px-8 py-4 rounded-full text-sm font-bold glass-liquid accent-rim accent-rim-hover text-primary transition w-full sm:w-auto max-w-md"
-            >
-              Let&apos;s Get Down to Solving This
+          <div className="mt-10 flex flex-col items-center gap-3">
+            <button type="button" onClick={openWorkspace} className="btn btn-primary w-full sm:w-auto">
+              Start a research run
             </button>
-            <p className="text-xs text-muted text-center max-w-lg">
+            <p className="max-w-lg text-center text-[11px] leading-relaxed text-muted">
               Data sources: {agent.dataSources.join(" · ")}
             </p>
           </div>
@@ -165,7 +138,7 @@ function ArenaWorkspacePane({
   const agentBindings = useAgent(agent.slug);
 
   return (
-    <div className="flex flex-col flex-1 min-h-0">
+    <div className="flex min-h-0 flex-1 flex-col">
       <AgentChatWorkspace
         config={sdgToChatConfig(agent)}
         agentBindings={agentBindings}

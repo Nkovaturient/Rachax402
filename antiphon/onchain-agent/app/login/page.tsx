@@ -42,19 +42,22 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="w-full max-w-md mx-auto">
-      <div className="glass-prism rounded-2xl p-8 shadow-glow-erc">
-        <h1 className="font-display text-2xl font-semibold text-primary mb-1">Sign in</h1>
-        <p className="text-sm text-secondary mb-6">
-          It's gonna be a lot of 'Agentic' fun. Are you in?
+    <div className="w-full max-w-[26rem]">
+      <div className="reveal surface-raised rounded-2xl p-7 sm:p-8">
+        <p className="label-caps mb-4">Access</p>
+        <h1 className="font-display text-2xl font-medium tracking-tight text-primary">
+          Sign in to Antiphon
+        </h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-secondary">
+          Run agents, settle tasks, and keep your brief history.
         </p>
 
         <button
           type="button"
           onClick={signInWithGoogle}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl glass-light hover:brightness-110 text-sm font-medium text-primary transition mb-4"
+          className="btn btn-ghost btn-block mt-7 gap-2.5"
         >
-          <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden>
+          <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden>
             <path
               fill="#4285F4"
               d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -75,38 +78,43 @@ export default function LoginPage() {
           Continue with Google
         </button>
 
-        <div className="flex items-center gap-3 my-4">
-          <div className="flex-1 h-px bg-white/10" />
-          <span className="text-xs text-muted">or</span>
-          <div className="flex-1 h-px bg-white/10" />
+        <div className="my-5 flex items-center gap-3">
+          <div className="h-px flex-1 bg-white/[0.09]" />
+          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">or</span>
+          <div className="h-px flex-1 bg-white/[0.09]" />
         </div>
 
         <form onSubmit={signInWithEmail} className="space-y-3">
+          <label htmlFor="login-email" className="sr-only">
+            Email address
+          </label>
           <input
+            id="login-email"
             type="email"
             required
             placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full p-3 rounded-xl glass-light text-sm text-primary placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-erc8004/50"
+            className="field"
           />
-          <button
-            type="submit"
-            className="w-full py-3 rounded-xl font-semibold text-sm gradient-rachax text-white shadow-glow-erc hover:opacity-95 transition"
-          >
+          <button type="submit" className="btn btn-primary btn-block">
             Send magic link
           </button>
         </form>
 
         {status === "sent" && (
-          <p className="mt-4 text-sm text-x402">{message}</p>
+          <p className="mt-4 rounded-lg border border-[#7ee2b8]/25 bg-[#7ee2b8]/[0.08] px-3 py-2 text-[12px] text-[#7ee2b8]">
+            {message}
+          </p>
         )}
         {status === "error" && (
-          <p className="mt-4 text-sm text-red-400">{message}</p>
+          <p className="mt-4 rounded-lg border border-red-400/25 bg-red-400/[0.08] px-3 py-2 text-[12px] text-red-300">
+            {message}
+          </p>
         )}
 
-        <p className="mt-6 text-center text-xs text-muted">
-          <Link href="/" className="hover:text-secondary transition">
+        <p className="mt-7 text-center text-[11px] text-muted">
+          <Link href="/" className="transition-colors hover:text-secondary">
             Back to home
           </Link>
         </p>

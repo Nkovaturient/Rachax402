@@ -4,7 +4,7 @@ export default function AgentLayout({ children }: { children: React.ReactNode })
   return (
     <>
       <SiteHeader />
-      {children}
+      <main className="flex flex-grow flex-col">{children}</main>
     </>
   );
 }

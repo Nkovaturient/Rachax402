@@ -55,23 +55,22 @@ export function AgentAArena() {
   }, []);
 
   return (
-    <div className="w-full max-w-[min(1400px,96vw)] mx-auto px-4 sm:px-6 py-4 flex flex-col h-[calc(100vh-5.5rem)] min-h-0">
-      <div className="mb-3 flex items-center justify-between gap-2 shrink-0">
-        <div>
-          <p className="label-caps text-muted">Orchestrator</p>
-          <h1 className="font-display text-lg font-bold text-primary">{agentaConfig.name}</h1>
-          <p className="text-xs text-secondary">{agentaConfig.role}</p>
+    <div className="mx-auto flex h-[calc(100vh-4rem)] w-full max-w-[min(1400px,96vw)] flex-col px-4 py-4 sm:px-6">
+      <div className="mb-3 flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+        <div className="min-w-0">
+          <p className="label-caps mb-1">Orchestrator</p>
+          <h1 className="font-display text-[17px] font-medium tracking-tight text-primary">
+            {agentaConfig.name}
+            <span className="font-normal text-muted"> · {agentaConfig.role}</span>
+          </h1>
         </div>
-        <Link
-          href="/marketplace"
-          className="text-xs font-semibold tracking-wide px-4 py-2.5 rounded-xl glass-liquid accent-rim text-neon hover:brightness-110 shrink-0 arena-nav-btn"
-          style={{ ["--agent-accent" as string]: AGENTA_ACCENT }}
-        >
-          ← SDG agents
+        <Link href="/marketplace" className="btn btn-ghost btn-sm shrink-0">
+          <span aria-hidden>←</span>
+          SDG agents
         </Link>
       </div>
 
-      <div className="flex flex-col flex-1 min-h-0">
+      <div className="flex min-h-0 flex-1 flex-col">
         <AgentChatWorkspace
           config={agentaChatConfig(network)}
           agentBindings={agentBindings}

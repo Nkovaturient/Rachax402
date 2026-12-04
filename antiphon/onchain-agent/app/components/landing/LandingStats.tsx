@@ -1,5 +1,3 @@
-import { GlassPanel } from "@/app/components/ui/GlassPanel";
-
 const STATS = [
   { value: "~22s", label: "Agent tool execution" },
   { value: "$0.01", label: "USDC per CSV analysis" },
@@ -8,15 +6,19 @@ const STATS = [
 
 export function LandingStats() {
   return (
-    <section className="px-4 sm:px-6 pb-20">
-      <GlassPanel variant="rail" className="max-w-4xl mx-auto p-6 sm:p-10 grid grid-cols-1 sm:grid-cols-3 gap-8">
-        {STATS.map((s) => (
-          <div key={s.label} className="text-center sm:text-left">
-            <p className="text-3xl sm:text-4xl font-bold font-mono text-primary">{s.value}</p>
-            <p className="text-sm text-muted mt-2">{s.label}</p>
-          </div>
-        ))}
-      </GlassPanel>
+    <section className="section-tight">
+      <div className="shell">
+        <div className="reveal grid grid-cols-1 divide-y divide-white/[0.08] border-y border-white/[0.08] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {STATS.map((stat) => (
+            <div key={stat.label} className="flex flex-col gap-1.5 py-6 sm:px-7 sm:first:pl-0 sm:last:pr-0">
+              <p className="num text-[1.75rem] font-medium leading-none text-primary sm:text-[2rem]">
+                {stat.value}
+              </p>
+              <p className="text-[12px] tracking-[0.01em] text-muted">{stat.label}</p>
+            </div>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

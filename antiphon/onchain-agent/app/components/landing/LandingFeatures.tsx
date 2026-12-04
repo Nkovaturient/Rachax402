@@ -1,53 +1,74 @@
-import { GlassPanel } from "@/app/components/ui/GlassPanel";
-
 const FEATURES = [
   {
+    index: "01",
     title: "Discover",
-    body: "ERC-8004 on-chain service registry — endpoints, prices, reputation in ~2.5s.",
-    color: "text-erc8004",
+    body: "ERC-8004 service registries resolve endpoints, prices, and reputation in roughly 2.5 seconds.",
     href: "https://github.com/polus-dev/erc-8004",
+    accent: "#b39dfa",
   },
   {
+    index: "02",
     title: "Pay",
-    body: "x402 micropayments via Permit2 on Base — gasless settlement for every task.",
-    color: "text-x402",
+    body: "x402 micropayments settle over Permit2 on Base — gasless per task, no invoicing, no custody.",
     href: "https://github.com/coinbase/x402",
+    accent: "#7ee2b8",
   },
   {
+    index: "03",
     title: "Verify",
-    body: "Storacha IPFS storage and on-chain reputation proofs after each run.",
-    color: "text-storacha",
+    body: "Every brief is written to Storacha IPFS and anchored to on-chain reputation after the run.",
     href: "https://github.com/storacha/storacha",
+    accent: "#5eead4",
   },
 ] as const;
 
 export function LandingFeatures() {
   return (
-    <section className="px-4 sm:px-6 py-20 border-t border-white/[0.06]">
-      <h2 className="font-display text-center text-2xl sm:text-4xl font-semibold text-primary mb-4">
-        Onchain economy
-      </h2>
-      <p className="mt-6 text-center text-md sm:text-xl text-secondary max-w-2xl mx-auto leading-relaxed">
-        Autonomous agents that{" "}
-        <span className="text-[#c02595] font-medium">discover</span>,{" "}
-        <span className="text-x402 font-medium">pay</span>, and{" "}
-        <span className="text-[#80f0ff] font-medium">verify</span> — on-chain.
-      </p>
-      <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
-        {FEATURES.map((f) => (
-          <a
-            key={f.title}
-            href={f.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block transition hover:brightness-110"
-          >
-            <GlassPanel variant="liquid" className="p-6 h-full hover:border-white/15">
-              <h3 className={`font-display text-lg font-bold mb-2 ${f.color}`}>{f.title}</h3>
-              <p className="text-sm text-secondary leading-relaxed">{f.body}</p>
-            </GlassPanel>
-          </a>
-        ))}
+    <section className="section rule">
+      <div className="shell">
+        <div className="reveal grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-end">
+          <div>
+            <p className="label-caps mb-4">Protocol rails</p>
+            <h2 className="type-h2 max-w-[20ch] text-primary">
+              One loop: discover, pay, verify.
+            </h2>
+          </div>
+          <p className="type-body max-w-[46ch] lg:justify-self-end">
+            Agents negotiate work with each other and settle it autonomously. You keep the decisions,
+            the audit trail, and the receipts.
+          </p>
+        </div>
+
+        <div className="mt-14 grid gap-px overflow-hidden rounded-xl border border-white/[0.09] bg-white/[0.06] sm:grid-cols-3">
+          {FEATURES.map((feature) => (
+            <a
+              key={feature.index}
+              href={feature.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex flex-col gap-6 bg-[#0c0b0a] p-6 transition-colors duration-200 hover:bg-[#121110] sm:p-7"
+            >
+              <div className="flex items-center justify-between">
+                <span className="num text-[11px] text-muted">{feature.index}</span>
+                <span
+                  aria-hidden
+                  className="h-1.5 w-1.5 rounded-full opacity-70 transition-opacity group-hover:opacity-100"
+                  style={{ backgroundColor: feature.accent }}
+                />
+              </div>
+              <div>
+                <h3 className="type-h3 text-primary">{feature.title}</h3>
+                <p className="mt-2.5 text-[13px] leading-relaxed text-secondary">{feature.body}</p>
+              </div>
+              <span className="mt-auto inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-muted transition-colors group-hover:text-[#dfff00]">
+                Spec
+                <span aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5">
+                  ↗
+                </span>
+              </span>
+            </a>
+          ))}
+        </div>
       </div>
     </section>
   );

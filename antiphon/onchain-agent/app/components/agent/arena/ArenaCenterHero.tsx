@@ -11,56 +11,48 @@ export function ArenaCenterHero({ agent }: { agent: SDGAgent }) {
     if (callouts.length >= 4) break;
   }
 
-  const positions = ["left-0 top-8", "right-0 top-16", "left-4 bottom-24", "right-4 bottom-20"];
-
   return (
     <div
-      className="flex flex-col items-center justify-center relative min-h-[280px]"
+      className="relative flex h-full flex-col items-center justify-center overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.02] px-6 py-10 text-center"
       style={{ ["--agent-accent" as string]: agent.accentColor }}
     >
       <div
-        className="absolute inset-0 rounded-2xl opacity-25 blur-3xl"
-        style={{ backgroundColor: agent.accentColor }}
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-px"
+        style={{
+          background: `linear-gradient(90deg, transparent, ${agent.accentColor}, transparent)`,
+        }}
       />
-      <div className="relative flex flex-col items-center gap-6 py-8 w-full">
-        <svg
-          viewBox="0 0 200 200"
-          className="absolute w-48 h-48 opacity-40 mesh-orbit"
-          aria-hidden
-          style={{ transformOrigin: "center" }}
-        >
-          <circle
-            cx="100"
-            cy="100"
-            r="88"
-            fill="none"
-            stroke={agent.accentColor}
-            strokeWidth="1"
-            strokeOpacity="0.35"
-            strokeDasharray="6 10"
-          />
-          <circle
-            cx="100"
-            cy="100"
-            r="58"
-            fill="none"
-            stroke="rgba(255,255,255,0.12)"
-            strokeWidth="1"
-          />
-        </svg>
+      <svg
+        viewBox="0 0 200 200"
+        className="pointer-events-none absolute h-56 w-56 opacity-40 mesh-orbit"
+        aria-hidden
+        style={{ transformOrigin: "center" }}
+      >
+        <circle
+          cx="100"
+          cy="100"
+          r="88"
+          fill="none"
+          stroke={agent.accentColor}
+          strokeWidth="0.75"
+          strokeOpacity="0.3"
+          strokeDasharray="2 8"
+        />
+        <circle cx="100" cy="100" r="56" fill="none" stroke="rgba(246,240,228,0.1)" strokeWidth="0.75" />
+      </svg>
 
-        {callouts.map((label, i) => (
-          <span
-            key={`${agent.slug}-${i}-${label}`}
-            className={`absolute hidden sm:block text-[10px] font-mono text-muted glass-light px-2 py-1 rounded-md ${positions[i] ?? ""}`}
-          >
-            {label}
-          </span>
-        ))}
-
-        <div className="glass-prism rounded-2xl p-6 accent-rim flex flex-col items-center gap-4">
-          <SdgIcon number={agent.number} accentColor={agent.accentColor} size={64} />
-          <p className="text-center text-sm text-secondary max-w-md px-2">{agent.description}</p>
+      <div className="relative flex flex-col items-center gap-4">
+        <SdgIcon number={agent.number} accentColor={agent.accentColor} size={52} />
+        <p className="max-w-[36ch] text-[12.5px] leading-relaxed text-secondary">
+          {agent.description}
+        </p>
+        <div className="flex flex-wrap justify-center gap-1.5">
+          {callouts.map((label) => (
+            <span key={label} className="chip">
+              {label}
+            </span>
+          ))}
         </div>
       </div>
     </div>

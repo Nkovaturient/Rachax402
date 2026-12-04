@@ -44,10 +44,10 @@ export function AgentChatWorkspace({
   } = config;
 
   return (
-    <div className="flex flex-col lg:flex-row gap-3 h-full min-h-0 flex-1">
-      <div className="flex flex-col min-h-[280px] lg:min-h-0 lg:w-[60%] lg:shrink-0 flex-1 lg:flex-none glass rounded-2xl border border-white/[0.06] overflow-hidden">
+    <div className="flex h-full min-h-0 flex-1 flex-col gap-3 lg:flex-row">
+      <div className="flex min-h-[280px] flex-1 flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#0e0d0c] lg:min-h-0 lg:w-[60%] lg:flex-none">
         {authed === null ? (
-          <div className="flex-grow flex items-center justify-center text-sm text-[#94a3b8]">
+          <div className="flex flex-grow items-center justify-center text-[13px] text-muted">
             Checking session…
           </div>
         ) : authed ? (
@@ -63,25 +63,21 @@ export function AgentChatWorkspace({
             variant="workspace"
             accentColor={accentColor}
             conversationId={agentBindings.conversationId}
-            className="flex-grow min-h-0 h-full"
+            className="h-full min-h-0 flex-grow"
           />
         ) : (
-          <div className="flex-grow flex flex-col items-center justify-center gap-4 p-8 text-center">
-            <p className="text-[#94a3b8] text-sm">
-              Sign in to chat with {name} and use research tools.
+          <div className="flex flex-grow flex-col items-center justify-center gap-5 p-8 text-center">
+            <p className="max-w-[30ch] text-[13px] leading-relaxed text-secondary">
+              Sign in to chat with {name} and use its research tools.
             </p>
-            <Link
-              href={loginHref}
-              className="px-6 py-3 rounded-full text-sm font-bold"
-              style={{ backgroundColor: accentColor, color: "#0a0b0f" }}
-            >
+            <Link href={loginHref} className="btn btn-primary btn-sm">
               Sign in
             </Link>
           </div>
         )}
       </div>
 
-      <div className="flex flex-col min-h-[220px] lg:min-h-0 lg:w-[40%] flex-1 lg:flex-none">
+      <div className="flex min-h-[220px] flex-1 flex-col lg:min-h-0 lg:w-[40%] lg:flex-none">
         <RuntimeLogPanel
           events={agentBindings.toolEvents}
           agentSlug={agentSlug}

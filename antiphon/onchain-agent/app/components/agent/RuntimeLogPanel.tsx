@@ -17,22 +17,22 @@ function RuntimeEventRow({
   accentColor: string;
 }) {
   return (
-    <div className="flex gap-2 text-[11px] font-mono border border-white/[0.06] rounded-lg px-3 py-2.5 bg-[#0d1117]/80">
+    <div className="flex gap-2 rounded-md border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 font-mono text-[10.5px]">
       {event.status === "pending" ? (
-        <span className="text-amber-500/90 shrink-0">⟳</span>
+        <span className="shrink-0 animate-pulse text-[#dfff00]/70">⟳</span>
       ) : (
         <span className="shrink-0" style={{ color: accentColor }}>
           ✓
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-medium text-[#e2e8f0]">{event.tool}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium text-primary">{event.tool}</span>
           {event.durationMs != null && event.status === "done" && (
-            <span className="text-[#64748b]">{event.durationMs}ms</span>
+            <span className="text-muted">{event.durationMs}ms</span>
           )}
         </div>
-        <p className="text-[#94a3b8] mt-1 whitespace-pre-wrap break-words leading-relaxed">
+        <p className="mt-1 whitespace-pre-wrap break-words leading-relaxed text-secondary">
           {event.status === "pending"
             ? event.query
               ? `q: ${event.query}`
@@ -55,31 +55,24 @@ export function RuntimeLogPanel({ events, agentSlug, accentColor }: Props) {
   }, [events.length, pending, events]);
 
   return (
-    <div
-      className="flex flex-col h-full min-h-0 rounded-2xl border border-white/[0.06] bg-[#0a0b0f]/90 overflow-hidden"
-      style={{ borderTopColor: `${accentColor}44`, borderTopWidth: 2 }}
-    >
-      <div
-        className="shrink-0 flex items-center gap-3 px-4 py-3 border-b border-white/[0.06]"
-        style={{ backgroundColor: `${accentColor}08` }}
-      >
-        <span className="label-caps text-[#64748b]">Runtime</span>
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#0e0d0c]">
+      <div className="flex shrink-0 items-center gap-2.5 border-b border-white/[0.07] px-4 py-2.5">
+        <span className="label-caps">Runtime</span>
         <span
-          className="w-1.5 h-1.5 rounded-full shrink-0 animate-pulse"
+          aria-hidden
+          className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full"
           style={{ backgroundColor: accentColor }}
         />
-        <span className="text-[10px] font-mono text-[#64748b] truncate flex-1">
-          {agentSlug}
-        </span>
-        <span className="text-[10px] text-[#94a3b8] shrink-0">
+        <span className="flex-1 truncate font-mono text-[10px] text-muted">{agentSlug}</span>
+        <span className="shrink-0 font-mono text-[10px] text-secondary">
           {events.length} call{events.length !== 1 ? "s" : ""}
           {pending > 0 && ` · ${pending} active`}
         </span>
       </div>
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto min-h-0 p-3 space-y-2">
+      <div ref={scrollRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
         {events.length === 0 ? (
-          <p className="text-xs text-[#64748b] leading-relaxed px-1 py-8 text-center">
+          <p className="px-1 py-10 text-center text-[11.5px] leading-relaxed text-muted">
             Tool calls will appear here during a run.
           </p>
         ) : (

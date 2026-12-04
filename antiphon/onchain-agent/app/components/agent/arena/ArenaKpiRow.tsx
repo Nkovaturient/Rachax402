@@ -1,5 +1,4 @@
 import type { SDGAgent } from "@/lib/data/types";
-import { GlassPanel } from "@/app/components/ui/GlassPanel";
 
 function KpiCard({
   label,
@@ -11,15 +10,19 @@ function KpiCard({
   accent?: string;
 }) {
   return (
-    <GlassPanel variant="card" accent={accent} className="p-3 min-w-[120px] flex-1">
-      <p className="text-[10px] text-muted uppercase tracking-wide">{label}</p>
+    <div className="flex min-w-[118px] flex-1 flex-col gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.025] px-3.5 py-3">
+      <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted">{label}</p>
       <p
-        className="text-xl font-mono font-bold mt-1 text-primary"
-        style={accent ? { color: accent } : undefined}
+        className="num text-[18px] font-medium leading-none text-primary"
+        style={
+          accent
+            ? { color: `color-mix(in srgb, ${accent} 58%, #f6f1e6)` }
+            : undefined
+        }
       >
         {typeof value === "number" ? value.toLocaleString() : value}
       </p>
-    </GlassPanel>
+    </div>
   );
 }
 
@@ -27,7 +30,7 @@ export function ArenaKpiRow({ agent }: { agent: SDGAgent }) {
   const meta = agent.unMeta;
 
   return (
-    <div className="space-y-3 mb-6">
+    <div className="mb-6 space-y-4">
       {meta && (
         <div className="flex flex-wrap gap-2">
           <KpiCard label="Targets" value={meta.targetCount} accent={agent.accentColor} />
@@ -36,7 +39,6 @@ export function ArenaKpiRow({ agent }: { agent: SDGAgent }) {
           <KpiCard label="Actions" value={meta.actionCount} />
         </div>
       )}
-      <p className="label-caps text-muted text-[10px]">Agent focus metrics</p>
       <div className="flex flex-wrap gap-2">
         {agent.systems.slice(0, 3).map((m) => (
           <KpiCard

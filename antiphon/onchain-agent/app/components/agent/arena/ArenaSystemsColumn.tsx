@@ -1,29 +1,34 @@
 import type { SDGAgent } from "@/lib/data/types";
-import { GlassPanel } from "@/app/components/ui/GlassPanel";
 
 export function ArenaSystemsColumn({ agent }: { agent: SDGAgent }) {
   const meta = agent.unMeta;
 
   return (
-    <aside className="lg:col-span-3 space-y-3" style={{ ["--agent-accent" as string]: agent.accentColor }}>
-      <p className="label-caps text-muted">Systems</p>
+    <aside
+      className="space-y-3 lg:col-span-3"
+      style={{ ["--agent-accent" as string]: agent.accentColor }}
+    >
+      <p className="label-caps">Systems</p>
       {meta && (
-        <GlassPanel variant="card" accent={agent.accentColor} className="p-3 accent-border-l">
-          <p className="text-[10px] text-muted uppercase">UN platform</p>
-          <p className="text-sm text-primary mt-1">
+        <div className="rounded-lg border border-white/[0.08] border-l-2 border-l-[color:var(--agent-accent)] bg-white/[0.025] px-3.5 py-3">
+          <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted">UN platform</p>
+          <p className="mt-1.5 text-[13px] text-primary">
             {meta.targetCount} targets · {meta.actionCount.toLocaleString()} actions
           </p>
-        </GlassPanel>
+        </div>
       )}
       {agent.systems.map((m) => (
-        <GlassPanel key={m.label} variant="card" accent={agent.accentColor} className="p-3 accent-border-l">
-          <p className="text-[10px] text-muted uppercase">{m.label}</p>
-          <p className="text-xl font-mono font-bold text-primary">
+        <div
+          key={m.label}
+          className="rounded-lg border border-white/[0.08] border-l-2 border-l-[color:var(--agent-accent)] bg-white/[0.025] px-3.5 py-3"
+        >
+          <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted">{m.label}</p>
+          <p className="num mt-1.5 text-[18px] font-medium leading-none text-primary">
             {m.value}
-            {m.unit && <span className="text-sm text-secondary ml-1">{m.unit}</span>}
+            {m.unit && <span className="ml-1 text-[11px] font-normal text-secondary">{m.unit}</span>}
           </p>
-          {m.trend && <p className="text-[10px] text-muted mt-1">{m.trend}</p>}
-        </GlassPanel>
+          {m.trend && <p className="mt-1.5 text-[10px] text-muted">{m.trend}</p>}
+        </div>
       ))}
     </aside>
   );

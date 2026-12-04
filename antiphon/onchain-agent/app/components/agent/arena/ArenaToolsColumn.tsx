@@ -1,16 +1,22 @@
 import type { SDGAgent } from "@/lib/data/types";
-import { GlassPanel } from "@/app/components/ui/GlassPanel";
 
 export function ArenaToolsColumn({ agent }: { agent: SDGAgent }) {
   return (
-    <aside className="lg:col-span-3 space-y-3">
-      <p className="label-caps text-muted">Tools</p>
+    <aside className="space-y-3 lg:col-span-3">
+      <p className="label-caps">Tools</p>
       {agent.tools.map((t) => (
-        <GlassPanel key={t.label} variant="card" className="p-3">
-          <p className="text-sm font-medium text-primary">{t.label}</p>
-          <p className="text-xs text-secondary mt-1">{t.description}</p>
-          <p className="text-[10px] font-mono text-muted mt-2">{t.capability}</p>
-        </GlassPanel>
+        <div
+          key={t.label}
+          className="rounded-lg border border-white/[0.08] bg-white/[0.025] px-3.5 py-3"
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-[13px] font-medium text-primary">{t.label}</p>
+            <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted">
+              {t.capability}
+            </span>
+          </div>
+          <p className="mt-1.5 text-[11.5px] leading-relaxed text-secondary">{t.description}</p>
+        </div>
       ))}
     </aside>
   );

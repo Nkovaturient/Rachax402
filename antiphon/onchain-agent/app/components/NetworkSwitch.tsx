@@ -11,6 +11,13 @@ import {
   writeNetworkCookie,
 } from "@/lib/network/selection";
 
+const NETWORK_DOT: Record<DemoNetworkId, string> = {
+  "base-mainnet": "#7aa2ff",
+  "base-sepolia": "#9db9ff",
+  "hedera-testnet": "#b39dfa",
+  "hedera-mainnet": "#b39dfa",
+};
+
 export function NetworkSwitch() {
   const [network, setNetwork] = useState<DemoNetworkId>("base-sepolia");
 
@@ -51,8 +58,13 @@ export function NetworkSwitch() {
   }, []);
 
   return (
-    <label className="flex items-center gap-1.5 shrink-0">
+    <label className="inline-flex h-8 items-center gap-2 rounded-full border border-white/12 bg-white/[0.03] pl-2.5 pr-1 transition-colors hover:border-white/20">
       <span className="sr-only">Network</span>
+      <span
+        aria-hidden
+        className="h-1.5 w-1.5 shrink-0 rounded-full"
+        style={{ backgroundColor: NETWORK_DOT[network] }}
+      />
       <select
         aria-label="Network"
         value={network}
@@ -62,12 +74,12 @@ export function NetworkSwitch() {
           writeNetworkCookie(next);
           setNetwork(next);
         }}
-        className="text-xs rounded-full border border-white/15 bg-black/30 text-primary px-2.5 py-1.5 max-w-[10.5rem] outline-none"
+        className="select h-full max-w-[9.5rem] cursor-pointer self-stretch border-0 bg-transparent py-0 pr-6 font-mono text-[11px] leading-none tracking-[0.02em] text-secondary outline-none focus:text-primary"
       >
         {DEMO_NETWORK_IDS.map((id) => {
           const disabled = !isDemoNetworkSelectable(id);
           return (
-            <option key={id} value={id} disabled={disabled}>
+            <option key={id} value={id} disabled={disabled} className="bg-[#121110] text-[#f6f1e6]">
               {networkLabel(id)}
               {disabled ? " (not configured)" : ""}
             </option>
