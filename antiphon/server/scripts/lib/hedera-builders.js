@@ -35,10 +35,11 @@ export const ROLES = [
   },
   {
     // The Guard rejects an owner that is also its operator, so this must not be AgentA's key.
-    // It deploys the contracts (about 60 HBAR of gas), owns the Guard, and receives the swapped tokens.
+    // It deploys the contracts (about 21 HBAR of gas observed), owns the Guard, and receives the swapped tokens.
+    // The default also covers the 20 HBAR Guard treasury and some spare for admin calls.
     id: "guardAdmin",
     label: "Guard admin: Guard owner, contract deployer, swap recipient (cold: never on a server or Vercel)",
-    defaultHbar: 80,
+    defaultHbar: 50,
     vars: { id: "GUARD_ADMIN_ACCOUNT_ID", key: "GUARD_ADMIN_PRIVATE_KEY" },
   },
 ];

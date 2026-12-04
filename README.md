@@ -66,7 +66,7 @@ The header switch writes cookie `antiphon-network`. It overrides `NETWORK_ID` fo
   - Fixed quotes: `0.2 HBAR` analyze · `2 HBAR` upload · `0.1 HBAR` retrieve.
   - Guards: HBAR only, payee allowlist (AgentB, Pinata), 5 HBAR per payment and per turn (`HEDERA_X402_*`).
   - Every settled payment is a `COST` row on the HCS audit topic [`0.0.11713126`](https://hashscan.io/testnet/topic/0.0.11713126).
-  - ERC-8004 registries are being redeployed in tinybar units: until then give AgentA the service URL. Hedera reputation waits for the redeploy.
+  - ERC-8004 registries and the treasury Guard are deployed on Hedera Testnet ([addresses](antiphon/contracts/rachax402/README.md)), but no services are registered yet: give AgentA the service URL. Hedera reputation is not wired yet.
   - Prove the rails without the agent: `cd antiphon/server && npm run x402:hedera`.
 - **Hedera Mainnet** — shown, disabled, until `NEXT_PUBLIC_HEDERA_MAINNET_READY=true`.
 

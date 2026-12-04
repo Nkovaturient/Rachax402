@@ -15,6 +15,47 @@
       "network": "Base Sepolia",
       "chain_id": 84532
     },
+
+    "hedera_testnet": {
+      "network": "Hedera Testnet",
+      "chain_id": 296,
+      "deployed_at": "2026-12-03",
+      "operator": {
+        "account_id": "0.0.11713092",
+        "evm_address": "0x5294b4c13e5cb55efb78a62bf02df2e2680af67a"
+      },
+      "erc8004_identity_registry": "0x22D8D8b41977832e985878c641439b858F1A12a6",
+      "erc8004_reputation_registry": "0x4375620Ca653c777F4A349Dd10EFB2e81Edbc134",
+      "treasury_guard": "0xAA0f34b4F2613d89CAd077E7dc848d45e2018f04",
+      "audit_topic": "0.0.11713126",
+      "payment": {
+        "protocol": "x402 v2",
+        "facilitator": "Blocky402",
+        "network": "hedera:testnet",
+        "asset": "HBAR (0.0.0)"
+      },
+      "services": [
+        {
+          "name": "Rachax402DataAnalyzer",
+          "capability": "csv-analysis",
+          "pay_to": "0.0.11713093",
+          "price": "0.2 HBAR"
+        },
+        {
+          "name": "Pinata storage",
+          "capability": "file-storage",
+          "pay_to": "0.0.11713095",
+          "price_upload": "2 HBAR",
+          "price_retrieve": "0.1 HBAR"
+        }
+      ],
+      "registry_registration": "none yet: the Hedera services are reached by URL, not discovered through the registry",
+      "guardrails": [
+        "HBAR only",
+        "Payee allowlist: AgentB and Pinata",
+        "5 HBAR per payment and per turn by default"
+      ]
+    },
   
     "registered_services": [
       {
@@ -110,7 +151,7 @@
       "payment_facilitator": "CDP Production Facilitator",
       "identity_protocol": "ERC-8004",
       "storage": "Storacha (IPFS + Filecoin)",
-      "blockchain": "Base Sepolia (testnet) → Base Mainnet ready",
+      "blockchain": "Base Sepolia (testnet) → Base Mainnet ready; Hedera Testnet (x402 in HBAR, ERC-8004 registries, treasury Guard, HCS audit topic)",
       "contracts": "Solidity / Foundry"
     },
   

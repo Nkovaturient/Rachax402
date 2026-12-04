@@ -424,7 +424,19 @@ The app header **Hedera Testnet** reads these registries and the HCS audit topic
 - **Views:** `previewSwap(...)` returns the exact decision and its reason without sending anything. `evaluateAndRecordAction` only records a verdict (ledger or dry run); never call it before a swap, it would count the amount twice.
 - **Limits:** HBAR → token only, SaucerSwap V1 only. The recipient must be able to receive the output HTS token: accounts from `npm run hedera:accounts` and auto-created accounts auto-associate, any other account must associate first or the swap reverts (nothing is lost). A real swap has not been run yet; make the first one 1 HBAR.
 
-**Status: redeploy pending.** The first testnet deployment is retired. Do not use it:
+**Status: deployed on Hedera Testnet (chain 296), 2026-12-03.** Announced as `GENESIS` (sequence 5) on the audit topic [`0.0.11713126`](https://hashscan.io/testnet/topic/0.0.11713126).
+
+| Contract | Address |
+|---|---|
+| `AgentIdentityRegistry` | [`0x22D8D8b41977832e985878c641439b858F1A12a6`](https://hashscan.io/testnet/contract/0x22D8D8b41977832e985878c641439b858F1A12a6) |
+| `AgentReputationRegistry` | [`0x4375620Ca653c777F4A349Dd10EFB2e81Edbc134`](https://hashscan.io/testnet/contract/0x4375620Ca653c777F4A349Dd10EFB2e81Edbc134) |
+| `AgentTreasuryGuard` | [`0xAA0f34b4F2613d89CAd077E7dc848d45e2018f04`](https://hashscan.io/testnet/contract/0xAA0f34b4F2613d89CAd077E7dc848d45e2018f04) |
+
+- **Roles:** the owner of all three is the Guard admin `0.0.11717226`. The Guard's operator is AgentA `0.0.11713092`, and swapped tokens go to the owner.
+- **Read back on-chain:** caps 10 / 50 / 5 HBAR, 2% slippage, the router and both tokens allowlisted, the Guard funded with 20 HBAR. `previewSwap` against the live router approves a 1 HBAR swap at the 2% floor and refuses the cases it should. No swap has been sent yet.
+- **Cost:** about 21 HBAR to deploy all three (about 7 each, plus about 0.6 for the config calls).
+
+The first testnet deployment is retired. Do not use it:
 
 - Its owner and operator key was published in git history, so anyone could administer it.
 - It was configured in weibars (1 HBAR = 1e18), but the Hedera EVM counts tinybars (1 HBAR = 1e8). Registration and rating could never be paid, and the guard caps never bound.
@@ -436,7 +448,7 @@ The app header **Hedera Testnet** reads these registries and the HCS audit topic
 
 1. **Owner key:** `npm run hedera:accounts -- --roles guardAdmin` in `antiphon/server`, then copy its `GUARD_ADMIN_ACCOUNT_ID` and `GUARD_ADMIN_PRIVATE_KEY` lines into `contracts/rachax402/.env` unchanged, and delete any old `HEDERA_PRIVATE_KEY` line there (it was AgentA's). The deployer owns all three contracts and must not be AgentA's key.
 2. **Operator:** set `AGENT_OPERATOR_ADDRESS` to AgentA's EVM address (required; the script refuses an empty value or the deployer). Optional: `GUARD_SWAP_RECIPIENT`, and `GUARD_OWNER_ADDRESS` (for example a Safe; two-step, it must call `acceptOwnership`).
-3. **Test, rehearse, deploy.** Gas is about 60 HBAR for all three contracts and about 20 for the Guard alone (an estimate at the relay-quoted price). Add `--sig "runGuardOnly()"` to either `forge script` line to redeploy only the Guard and keep the registries. Load the env and test:
+3. **Test, rehearse, deploy.** Observed on testnet: about 21 HBAR for all three contracts (about 7 each, plus about 0.6 for the config calls). Add `--sig "runGuardOnly()"` to either `forge script` line to redeploy only the Guard and keep the registries. Load the env and test:
 ```bash
 cd antiphon/contracts/rachax402 && forge test --offline && set -a && source .env && set +a
 ```

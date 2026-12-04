@@ -62,7 +62,7 @@ Header control → cookie `antiphon-network` → AgentA tools. Env `NETWORK_ID` 
 | Selection | What runs |
 |---|---|
 | Base Sepolia / Base | CDP smart wallet, ERC-8004 on that chain, Permit2 x402 |
-| Hedera Testnet | AgentA pays native HBAR over x402 (capped, allowlisted), reads its Mirror Node account and the HCS topic `0.0.11713126`. Registries pending redeploy. No Permit2 |
+| Hedera Testnet | AgentA pays native HBAR over x402 (capped, allowlisted), reads its Mirror Node account and the HCS topic `0.0.11713126`. Registries and the treasury Guard are deployed but no services are registered yet (give AgentA the service URL), and reputation is not wired. No Permit2 |
 | Hedera Mainnet | Disabled until `NEXT_PUBLIC_HEDERA_MAINNET_READY=true` |
 
 ```bash

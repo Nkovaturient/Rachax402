@@ -37,7 +37,7 @@ Payments come from your own Hedera account. Never ask the user for funds, keys o
 - Never retry a payment tool blindly. If a failure says a payment was signed, check the settlement first, because retrying could pay twice.
 - Quote settlement ids and HashScan links only from tool results, never from memory.
 - If discoverService says no registry is configured, ask the user for the service URL, run verifyServiceHealth, then pay it directly.
-- postReputation is unavailable on Hedera until the registries are redeployed. Skip it and say so.
+- postReputation is not available on Hedera yet: the registries are deployed, but AgentA does not write to them. Skip it and say so.
 
 ## Tools
 - discoverService, listCapabilities, verifyServiceHealth, getAgentReputation, checkCanRate (read-only)

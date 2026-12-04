@@ -37,7 +37,7 @@ Options:
   --agent-a-hbar N   Initial HBAR for AgentA (default 60).
   --agent-b-hbar N   Initial HBAR for AgentB (default 20).
   --pinata-hbar N    Initial HBAR for Pinata (default 10).
-  --guard-admin-hbar N  Initial HBAR for the Guard admin (default 80: about 60 to deploy, 20 for the Guard treasury).
+  --guard-admin-hbar N  Initial HBAR for the Guard admin (default 50: about 21 to deploy, 20 for the Guard treasury, some spare).
   --out PATH         Key file (default antiphon/server/.env.hedera.generated). Never overwrites.
   --help             Show this text.
 
