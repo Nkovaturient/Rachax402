@@ -26,6 +26,8 @@ import {
 import { getSdgBasePrompt } from "./system-prompts/sdg-base";
 import { resolveRelease, updatePromptHash } from "@/lib/agent/release";
 import { resetTurnWorkflowState, type TurnWorkflowState } from "./workflow-state";
+import type { HostedModelId } from "@/lib/models/catalog";
+import { languageModelFor } from "@/lib/models/provider";
 
 /**
  * Converts AgentKit tools from AI SDK v4 format (`parameters`) to v5 format (`inputSchema`).
@@ -82,9 +84,17 @@ type Agent = {
   model: any;
   maxSteps: number;
   releaseId: string;
+  hostedModelId?: HostedModelId;
   /** The turn state the tools were built with; reset on every cache hit. */
   workflow?: TurnWorkflowState;
 };
+
+export function applyHostedModel(agent: Agent, hostedModelId: HostedModelId): Agent {
+  if (agent.hostedModelId === hostedModelId) return agent;
+  agent.model = languageModelFor(hostedModelId);
+  agent.hostedModelId = hostedModelId;
+  return agent;
+}
 
 export const agentCache = new Map<string, Agent>();
 
@@ -151,11 +161,17 @@ async function createAgentaAgent(
     conversationId?: string;
     workflow?: TurnWorkflowState;
     networkId?: string;
+    hostedModelId?: HostedModelId;
   },
 ): Promise<Agent> {
-  if (!process.env.ANTHROPIC_API_KEY) {
+  const hostedModelId = options?.hostedModelId;
+  if (!hostedModelId && !process.env.ANTHROPIC_API_KEY) {
     throw new Error("ANTHROPIC_API_KEY required in .env");
   }
+
+  const model = hostedModelId
+    ? languageModelFor(hostedModelId)
+    : anthropic(modelId || "claude-sonnet-4-6");
 
   const requestedNetwork = options?.networkId || normalizeCdpNetworkId();
   if (isHederaNetwork(requestedNetwork)) {
@@ -174,7 +190,7 @@ async function createAgentaAgent(
     await updatePromptHash(releaseId, fullSystem);
 
     return {
-      model: anthropic(modelId || "claude-sonnet-4-6"),
+      model,
       system: fullSystem,
       tools: {
         ...getERC8004Tools(requestedNetwork, { workflow: options?.workflow }),
@@ -187,6 +203,7 @@ async function createAgentaAgent(
       },
       maxSteps: 15,
       releaseId,
+      hostedModelId,
       workflow: options?.workflow,
     };
   }
@@ -236,11 +253,12 @@ async function createAgentaAgent(
   };
 
   return {
-    model: anthropic(modelId || "claude-sonnet-4-6"),
+    model,
     system: fullSystem,
     tools,
     maxSteps: 15,
     releaseId,
+    hostedModelId,
     workflow: options?.workflow,
   };
 }
@@ -249,13 +267,12 @@ async function createSdgAgent(
   slug: string,
   releaseId: string,
   modelId: string,
-  options?: { conversationId?: string },
+  options?: { conversationId?: string; hostedModelId?: HostedModelId },
 ): Promise<Agent> {
-  if (!process.env.DEEPSEEK_API_KEY) {
+  const hostedModelId = options?.hostedModelId;
+  if (!hostedModelId && !process.env.DEEPSEEK_API_KEY) {
     throw new Error("DEEPSEEK_API_KEY required in .env");
   }
-
-  const deepseek = createDeepSeekProvider();
 
   const basePrompt = getSdgBasePrompt();
   const overlay = getSystemPromptBlock(slug);
@@ -269,17 +286,21 @@ async function createSdgAgent(
   });
 
   const resolvedModel = modelId || DEEPSEEK_CHAT_MODEL;
+  const model = hostedModelId
+    ? languageModelFor(hostedModelId)
+    : createDeepSeekProvider().chat(
+        resolvedModel === DEEPSEEK_CHAT_MODEL
+          ? DEEPSEEK_OPENAI_COMPAT_MODEL_ID
+          : resolvedModel,
+      );
 
   return {
-    model: deepseek.chat(
-      resolvedModel === DEEPSEEK_CHAT_MODEL
-        ? DEEPSEEK_OPENAI_COMPAT_MODEL_ID
-        : resolvedModel,
-    ),
+    model,
     system: fullSystem,
     tools,
     maxSteps: 12,
     releaseId,
+    hostedModelId,
   };
 }
 
@@ -287,6 +308,7 @@ export async function createAgent(options?: {
   agentSlug?: string;
   conversationId?: string;
   workflow?: TurnWorkflowState;
+  hostedModelId?: HostedModelId;
 }): Promise<Agent> {
   const slug = options?.agentSlug ?? "agenta";
   const networkId = isSdgSlug(slug) ? "sdg" : await resolveRequestNetworkId();
@@ -294,6 +316,7 @@ export async function createAgent(options?: {
   const cached = agentCache.get(cacheKey);
   if (cached) {
     if (cached.workflow) resetTurnWorkflowState(cached.workflow);
+    if (options?.hostedModelId) applyHostedModel(cached, options.hostedModelId);
     return cached;
   }
 
@@ -304,12 +327,14 @@ export async function createAgent(options?: {
   if (isSdgSlug(slug)) {
     agent = await createSdgAgent(slug, release.id, release.modelId, {
       conversationId: options?.conversationId,
+      hostedModelId: options?.hostedModelId,
     });
   } else {
     agent = await createAgentaAgent(release.id, release.modelId, {
       conversationId: options?.conversationId,
       workflow: options?.workflow,
       networkId,
+      hostedModelId: options?.hostedModelId,
     });
   }
 

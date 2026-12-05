@@ -57,15 +57,23 @@ function localEndpointOverride(tag: string, routePath: string): string | null {
   return `${base}${routePath}`;
 }
 
+type CardRoute = { method: string; path: string; price?: string; url?: string };
+
 type AgentCard = {
   name?: string;
   endpoint?: string;
   walletAddress?: string;
   pricing?: Record<string, number>;
+  routes?: CardRoute[];
   x402?: {
-    routes?: Array<{ method: string; path: string; price?: string }>;
+    routes?: CardRoute[];
   };
 };
+
+function cardRoutes(card: AgentCard): CardRoute[] {
+  if (card.routes && card.routes.length > 0) return card.routes;
+  return card.x402?.routes ?? [];
+}
 
 export type DiscoveryMode =
   | "base-mainnet"
@@ -88,6 +96,7 @@ export type DiscoveryResult =
       cardCID: string;
       routes: Array<{ method: string; path: string; price?: string }>;
       routePath: string;
+      priceLabel: string;
       networkMode?: DiscoveryMode;
     };
 
@@ -159,30 +168,33 @@ function resolveRouteFromCard(
   card: AgentCard,
   routePath?: string,
   pricingKey?: string,
-): { endpoint: string; price: number; routePath: string } {
+): { endpoint: string; price: number; priceLabel: string; routePath: string; routes: CardRoute[] } {
   const cardEndpoint = (card.endpoint ?? "").replace(/\/$/, "");
   const baseUrl = cardEndpoint.replace(
     /\/(upload|analyze|retrieve|query|signal)$/,
     "",
   );
-  const routes = card.x402?.routes ?? [];
+  const routes = cardRoutes(card);
   const matched = routePath
     ? routes.find((r) => r.path === routePath)
     : routes[0];
 
   const resolvedPath = matched?.path ?? routePath ?? "/";
-  const endpoint = `${baseUrl}${resolvedPath}`;
+  const endpoint = matched?.url?.replace(/\/$/, "") || `${baseUrl}${resolvedPath}`;
 
   let price = 0.01;
   if (pricingKey && card.pricing?.[pricingKey] != null) {
     price = card.pricing[pricingKey]!;
   } else if (matched?.price) {
-    price = parseFloat(matched.price.replace("$", "")) || 0.01;
+    price = parseFloat(matched.price.replace(/[^0-9.]/g, "")) || 0.01;
   } else if (card.pricing?.baseRate != null) {
     price = card.pricing.baseRate;
   }
 
-  return { endpoint, price, routePath: resolvedPath };
+  const hbarQuote = Boolean(matched?.price && /hbar/i.test(matched.price));
+  const priceLabel = hbarQuote ? matched!.price! : `$${price} USDC`;
+
+  return { endpoint, price, priceLabel, routePath: resolvedPath, routes };
 }
 
 export async function verifyServiceHealth(endpoint: string): Promise<{
@@ -334,7 +346,7 @@ export async function discoverOnChainService(
   const resolvedPricingKey = alias?.pricingKey;
 
   if (card) {
-    const { endpoint, price, routePath: rp } = resolveRouteFromCard(
+    const resolved = resolveRouteFromCard(
       card,
       resolvedRoutePath,
       resolvedPricingKey,
@@ -343,15 +355,16 @@ export async function discoverOnChainService(
       found: true,
       agentAddress: best.addr,
       serviceName: card.name ?? "Service Provider",
-      endpoint: localEndpointOverride(tag, rp) ?? endpoint,
-      price,
+      endpoint: localEndpointOverride(tag, resolved.routePath) ?? resolved.endpoint,
+      price: resolved.price,
+      priceLabel: resolved.priceLabel,
       payTo: card.walletAddress ?? best.addr,
       reputation: best.score,
       totalRatings: best.totalRatings,
       capability: tag,
       cardCID,
-      routes: card.x402?.routes ?? [],
-      routePath: rp,
+      routes: resolved.routes,
+      routePath: resolved.routePath,
       networkMode: mode,
     };
   }
@@ -373,6 +386,17 @@ export async function discoverOnChainService(
         : resolvedPricingKey === "retrieve"
           ? 0.005
           : 0.01,
+    priceLabel: isHedera
+      ? resolvedPricingKey === "upload"
+        ? "2 HBAR"
+        : resolvedPricingKey === "retrieve"
+          ? "0.1 HBAR"
+          : "0.2 HBAR"
+      : resolvedPricingKey === "upload"
+        ? "$0.1 USDC"
+        : resolvedPricingKey === "retrieve"
+          ? "$0.005 USDC"
+          : "$0.01 USDC",
     payTo: best.addr,
     reputation: best.score,
     totalRatings: best.totalRatings,
@@ -392,7 +416,7 @@ export function formatDiscoveryJson(result: DiscoveryResult): string {
     agentAddressTruncated: `${result.agentAddress.slice(0, 10)}...${result.agentAddress.slice(-8)}`,
     serviceName: result.serviceName,
     endpoint: result.endpoint,
-    price: `$${result.price} USDC`,
+    price: result.priceLabel,
     payTo: result.payTo,
     reputation: `${result.reputation}/5`,
     totalRatings: result.totalRatings,

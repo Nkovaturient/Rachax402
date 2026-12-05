@@ -47,7 +47,7 @@ describe("parseOptions", () => {
     assert.equal(options.pay, false);
     assert.equal(options.yes, false);
     assert.equal(options.rail, undefined);
-    assert.match(options.analyzerUrl, /^https:\/\/rachax402-analyzer-service\.up\.railway\.app$/);
+    assert.match(options.analyzerUrl, /^https:\/\/rachax402-analyzer\.vercel\.app$/);
     assert.match(options.storageUrl, /^https:\/\//);
   });
 

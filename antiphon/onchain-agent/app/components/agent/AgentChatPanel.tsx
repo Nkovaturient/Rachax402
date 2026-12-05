@@ -4,6 +4,11 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { useAgent, type AgentChatBindings } from "@/app/hooks/useAgent";
 import { ToolLog } from "@/app/components/ToolLog";
 import { AgentMarkdown } from "@/app/components/AgentMarkdown";
+import {
+  MODEL_SESSION_KEY,
+  publicModelOptions,
+  type PublicModelOption,
+} from "@/lib/models/catalog";
 
 const PIN_THRESHOLD_PX = 80;
 
@@ -20,6 +25,7 @@ type Props = {
   agentBindings?: AgentChatBindings;
   accentColor?: string;
   conversationId?: string | null;
+  onShowRuntime?: () => void;
 };
 
 export function AgentChatPanel(props: Props) {
@@ -46,6 +52,7 @@ function AgentChatPanelInner({
   variant = "drawer",
   accentColor = "#a9a296",
   conversationId = null,
+  onShowRuntime,
   bindings,
 }: Props & { bindings: AgentChatBindings }) {
   const isWorkspace = variant === "workspace";
@@ -55,11 +62,14 @@ function AgentChatPanelInner({
       ? "max-w-[90%]"
       : "max-w-[85%]";
   const [input, setInput] = useState("");
+  const [modelChoice, setModelChoice] = useState("auto");
+  const [modelOptions, setModelOptions] = useState<PublicModelOption[]>(() =>
+    publicModelOptions(false),
+  );
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isPinnedToBottom, setIsPinnedToBottom] = useState(true);
-  const { messages, toolEvents, sendMessage, isThinking, clearHistory, hydrated } =
-    bindings;
+  const { messages, toolEvents, sendMessage, isThinking, clearHistory } = bindings;
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const prevMessageCountRef = useRef(0);
@@ -90,6 +100,34 @@ function AgentChatPanelInner({
     wasThinkingRef.current = isThinking;
   }, [messages, isThinking, isPinnedToBottom, scrollToBottom]);
 
+  useEffect(() => {
+    let cancelled = false;
+    const saved = window.sessionStorage.getItem(MODEL_SESSION_KEY);
+    const defaults = publicModelOptions(false);
+    if (saved && defaults.some((option) => option.id === saved)) {
+      setModelChoice(saved);
+    }
+    fetch("/api/agent/models")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { models?: PublicModelOption[] } | null) => {
+        if (cancelled || !data?.models?.length) return;
+        setModelOptions(data.models);
+        const current = window.sessionStorage.getItem(MODEL_SESSION_KEY);
+        if (current && data.models.some((option) => option.id === current)) {
+          setModelChoice(current);
+          return;
+        }
+        if (current) window.sessionStorage.removeItem(MODEL_SESSION_KEY);
+        setModelChoice("auto");
+      })
+      .catch(() => {
+        /* keep the static free catalog */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const handleSend = async () => {
     if ((!input.trim() && !selectedFile) || isThinking) return;
     const msg = input;
@@ -97,18 +135,14 @@ function AgentChatPanelInner({
     setInput("");
     setSelectedFile(null);
     setIsPinnedToBottom(true);
-    await sendMessage(msg || "Please process this file.", file ? { file } : undefined);
+    await sendMessage(msg || "Please process this file.", {
+      ...(file ? { file } : {}),
+      model: modelChoice,
+    });
   };
 
-  if (!hydrated) {
-    return (
-      <div className={`flex items-center justify-center p-8 ${className}`}>
-        <p className="text-[13px] text-muted">Loading conversation…</p>
-      </div>
-    );
-  }
-
   const sessionId = conversationId ?? bindings.conversationId;
+  const lastIndex = messages.length - 1;
 
   return (
     <div className={`flex h-full min-h-0 flex-col ${className}`}>
@@ -130,6 +164,15 @@ function AgentChatPanelInner({
               className="cursor-not-allowed rounded-md border border-white/[0.08] px-2 py-1 text-[10px] text-muted opacity-50"
             >
               New chat
+            </button>
+          )}
+          {onShowRuntime && (
+            <button
+              type="button"
+              onClick={onShowRuntime}
+              className="btn btn-quiet btn-sm lg:hidden"
+            >
+              Runtime
             </button>
           )}
           <button type="button" onClick={clearHistory} className="btn btn-quiet btn-sm">
@@ -191,7 +234,11 @@ function AgentChatPanelInner({
               }
             >
               {msg.sender === "agent" ? (
-                <AgentMarkdown content={msg.text || "…"} />
+                isThinking && i === lastIndex && !msg.text.trim() ? (
+                  <TypingDots color={accentColor} />
+                ) : (
+                  <AgentMarkdown content={msg.text} />
+                )
               ) : (
                 <p className="text-[13px] leading-relaxed whitespace-pre-wrap">{msg.text}</p>
               )}
@@ -199,25 +246,6 @@ function AgentChatPanelInner({
           </div>
         ))}
 
-        {isThinking && messages[messages.length - 1]?.sender !== "agent" && (
-          <div className="flex justify-start">
-            <div className="flex items-center gap-2 rounded-xl rounded-tl-sm border border-white/[0.09] bg-white/[0.035] px-3.5 py-2.5">
-              <span className="text-[12.5px] italic text-secondary">Reasoning…</span>
-              <div className="flex gap-0.5">
-                {[0, 1, 2].map((i) => (
-                  <div
-                    key={i}
-                    className="h-1 w-1 animate-bounce rounded-full"
-                    style={{
-                      backgroundColor: accentColor,
-                      animationDelay: `${i * 0.15}s`,
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       <div className="shrink-0 space-y-2 border-t border-white/[0.07] p-3">
@@ -265,6 +293,27 @@ function AgentChatPanelInner({
           }}
         />
         <div className="flex gap-2">
+          <label htmlFor={`${agentSlug}-model`} className="sr-only">
+            Model
+          </label>
+          <select
+            id={`${agentSlug}-model`}
+            aria-label="Model"
+            value={modelChoice}
+            disabled={isThinking}
+            onChange={(e) => {
+              const next = e.target.value;
+              setModelChoice(next);
+              window.sessionStorage.setItem(MODEL_SESSION_KEY, next);
+            }}
+            className="field select !h-10 !w-auto !max-w-[9.5rem] shrink-0 !py-2 !pl-2.5 !pr-7 text-[12px] sm:!max-w-[16rem]"
+          >
+            {modelOptions.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label} · {option.hint}
+              </option>
+            ))}
+          </select>
           <input
             type="text"
             value={input}
@@ -273,19 +322,43 @@ function AgentChatPanelInner({
             disabled={isThinking}
             placeholder={placeholder}
             aria-label={placeholder}
-            className="field flex-grow !py-2.5"
+            className="field min-w-0 flex-grow !py-2.5"
           />
           <button
             type="button"
             onClick={handleSend}
             disabled={isThinking || (!input.trim() && !selectedFile)}
-            className="btn btn-primary btn-sm h-10 px-4 disabled:opacity-40"
+            aria-label={isThinking ? "Sending" : "Send"}
+            className="btn btn-primary btn-sm h-10 w-16 shrink-0 px-4 disabled:opacity-70"
           >
-            {isThinking ? "…" : "Send"}
+            {isThinking ? <SendSpinner /> : "Send"}
           </button>
         </div>
       </div>
       {!hideToolLog && <ToolLog events={toolEvents} agentSlug={agentSlug} />}
     </div>
+  );
+}
+
+function TypingDots({ color }: { color: string }) {
+  return (
+    <span className="flex h-5 items-center gap-1" aria-label="Agent is replying">
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          className="h-1.5 w-1.5 animate-bounce rounded-full"
+          style={{ backgroundColor: color, animationDelay: `${i * 0.15}s` }}
+        />
+      ))}
+    </span>
+  );
+}
+
+function SendSpinner() {
+  return (
+    <span
+      aria-hidden
+      className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#0a0908]/25 border-t-[#0a0908]"
+    />
   );
 }

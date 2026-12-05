@@ -16,6 +16,14 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import type { ToolEvent } from "../components/ToolLog";
 import { AGENTA_SLUG } from "@/lib/data/registry";
 import { parseToolResultPreview } from "@/lib/search/format-tool-preview";
+import {
+  clearChat,
+  readChat,
+  sameTranscript,
+  writeLive,
+  type LiveRun,
+  type StoredMessage,
+} from "@/lib/chat/session-cache";
 
 export interface AgentMessage {
   text: string;
@@ -25,13 +33,17 @@ export interface AgentMessage {
 
 export interface SendMessageOptions {
   file?: File;
+  model?: string;
 }
 
 const STREAM_THROTTLE_MS = 50;
 
+export type AgentRun = LiveRun;
+
 export type AgentChatBindings = {
   messages: AgentMessage[];
   toolEvents: ToolEvent[];
+  runs: AgentRun[];
   sendMessage: (input: string, options?: SendMessageOptions) => Promise<void>;
   isThinking: boolean;
   clearHistory: () => Promise<void>;
@@ -40,14 +52,33 @@ export type AgentChatBindings = {
 };
 
 export function useAgent(agentSlug: string = AGENTA_SLUG): AgentChatBindings {
-  const [messages, setMessages] = useState<AgentMessage[]>([]);
-  const [toolEvents, setToolEvents] = useState<ToolEvent[]>([]);
+  const initial = readChat(agentSlug);
+  const [messages, setMessages] = useState<AgentMessage[]>(initial.messages);
+  const [toolEvents, setToolEvents] = useState<ToolEvent[]>(initial.toolEvents);
+  const [runs, setRuns] = useState<AgentRun[]>(initial.runs);
   const [isThinking, setIsThinking] = useState(false);
-  const [conversationId, setConversationId] = useState<string | null>(null);
-  const [hydrated, setHydrated] = useState(false);
+  const [conversationId, setConversationId] = useState<string | null>(initial.conversationId);
+  const [hydrated, setHydrated] = useState(true);
   const streamingIndexRef = useRef<number | null>(null);
   const pendingTextRef = useRef("");
   const throttleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inflightRef = useRef(false);
+  const activeRunIdRef = useRef<string | null>(null);
+  const messagesRef = useRef(messages);
+  const conversationIdRef = useRef(conversationId);
+  const slugRef = useRef(agentSlug);
+  messagesRef.current = messages;
+  conversationIdRef.current = conversationId;
+
+  if (slugRef.current !== agentSlug) {
+    slugRef.current = agentSlug;
+    const next = readChat(agentSlug);
+    setMessages(next.messages);
+    setToolEvents(next.toolEvents);
+    setRuns(next.runs);
+    setConversationId(next.conversationId);
+    setIsThinking(false);
+  }
 
   const flushPendingText = useCallback((agentMsgIndex: number) => {
     setMessages((prev) =>
@@ -69,27 +100,38 @@ export function useAgent(agentSlug: string = AGENTA_SLUG): AgentChatBindings {
   );
 
   useEffect(() => {
+    writeLive(
+      agentSlug,
+      { conversationId, messages, runs, toolEvents },
+      !isThinking,
+    );
+  }, [agentSlug, conversationId, messages, runs, toolEvents, isThinking]);
+
+  useEffect(() => {
     let cancelled = false;
-    setHydrated(false);
     (async () => {
       try {
         const res = await fetch(
           `/api/conversations/current?agentSlug=${encodeURIComponent(agentSlug)}`,
+          { cache: "no-store" },
         );
-        if (!res.ok) return;
+        if (!res.ok || cancelled || inflightRef.current) return;
         const data = (await res.json()) as {
           conversationId: string;
           messages: { role: string; content: string; createdAt: string }[];
         };
-        if (cancelled) return;
-        setConversationId(data.conversationId);
-        setMessages(
-          data.messages.map((m) => ({
-            text: m.content,
-            sender: m.role === "user" ? "user" : "agent",
-            timestamp: new Date(m.createdAt).getTime(),
-          })),
-        );
+        if (cancelled || inflightRef.current) return;
+        const next: StoredMessage[] = data.messages.map((m) => ({
+          text: m.content,
+          sender: m.role === "user" ? "user" : "agent",
+          timestamp: new Date(m.createdAt).getTime(),
+        }));
+        const local = messagesRef.current;
+        if (local.length > next.length) return;
+        if (conversationIdRef.current !== data.conversationId) {
+          setConversationId(data.conversationId);
+        }
+        if (!sameTranscript(local, next)) setMessages(next);
       } catch {
         /* ignore */
       } finally {
@@ -108,6 +150,7 @@ export function useAgent(agentSlug: string = AGENTA_SLUG): AgentChatBindings {
       ? `${input || "Process this file:"} [${options.file.name}]`
       : input;
 
+    inflightRef.current = true;
     setMessages((prev) => [
       ...prev,
       { text: displayText, sender: "user", timestamp: Date.now() },
@@ -134,6 +177,7 @@ export function useAgent(agentSlug: string = AGENTA_SLUG): AgentChatBindings {
         formData.append("message", input);
         formData.append("file", options.file);
         formData.append("agentSlug", agentSlug);
+        if (options.model) formData.append("model", options.model);
         if (conversationId) formData.append("conversationId", conversationId);
         body = formData;
       } else {
@@ -141,6 +185,7 @@ export function useAgent(agentSlug: string = AGENTA_SLUG): AgentChatBindings {
           userMessage: input,
           conversationId: conversationId ?? undefined,
           agentSlug,
+          model: options?.model,
         });
         headers["Content-Type"] = "application/json";
       }
@@ -149,9 +194,16 @@ export function useAgent(agentSlug: string = AGENTA_SLUG): AgentChatBindings {
 
       if (!res.ok || !res.body) {
         const errText = await res.text().catch(() => "Unauthorized or server error");
+        let message = errText.trim() || "Unauthorized or server error";
+        try {
+          const parsed = JSON.parse(errText) as { error?: unknown };
+          if (typeof parsed.error === "string" && parsed.error.trim()) message = parsed.error;
+        } catch {
+          /* plain text */
+        }
         setMessages((prev) =>
           prev.map((m, i) =>
-            i === agentMsgIndex ? { ...m, text: `Error: ${errText}` } : m,
+            i === agentMsgIndex ? { ...m, text: `Error: ${message}` } : m,
           ),
         );
         return;
@@ -185,6 +237,61 @@ export function useAgent(agentSlug: string = AGENTA_SLUG): AgentChatBindings {
             } catch {
               /* ignore */
             }
+          } else if (line.startsWith("r:")) {
+            try {
+              const payload = JSON.parse(line.slice(2)) as {
+                phase?: string;
+                modelId?: string;
+                label?: string;
+                durationMs?: number;
+              };
+              const phase = payload.phase === "start" || payload.phase === "end" ? payload.phase : null;
+              if (!phase) {
+                /* ignore unknown run phase */
+              } else switch (phase) {
+                case "start": {
+                  const modelId = payload.modelId ?? "model";
+                  const label = payload.label ?? modelId;
+                  setRuns((prev) => {
+                    const last = prev[prev.length - 1];
+                    if (last?.status === "running") {
+                      activeRunIdRef.current = last.id;
+                      return [
+                        ...prev.slice(0, -1),
+                        { ...last, modelId, label, startedAt: Date.now() },
+                      ];
+                    }
+                    const id = `${Date.now()}-${prev.length}`;
+                    activeRunIdRef.current = id;
+                    return [
+                      ...prev,
+                      { id, modelId, label, status: "running", startedAt: Date.now() },
+                    ];
+                  });
+                  break;
+                }
+                case "end": {
+                  const durationMs =
+                    typeof payload.durationMs === "number" ? payload.durationMs : undefined;
+                  setRuns((prev) => {
+                    const last = prev[prev.length - 1];
+                    if (!last || last.status === "done") return prev;
+                    return [
+                      ...prev.slice(0, -1),
+                      { ...last, status: "done", durationMs },
+                    ];
+                  });
+                  activeRunIdRef.current = null;
+                  break;
+                }
+                default: {
+                  const unexpected: never = phase;
+                  void unexpected;
+                }
+              }
+            } catch {
+              /* ignore */
+            }
           } else if (line.startsWith("b:")) {
             try {
               const payload = JSON.parse(line.slice(2));
@@ -198,6 +305,7 @@ export function useAgent(agentSlug: string = AGENTA_SLUG): AgentChatBindings {
                   result: "",
                   timestamp: now,
                   query: payload.query,
+                  runId: activeRunIdRef.current ?? undefined,
                 },
               ]);
             } catch {
@@ -236,6 +344,7 @@ export function useAgent(agentSlug: string = AGENTA_SLUG): AgentChatBindings {
                     timestamp: doneAt,
                     preview,
                     query,
+                    runId: activeRunIdRef.current ?? undefined,
                   });
                 }
                 return updated;
@@ -265,12 +374,18 @@ export function useAgent(agentSlug: string = AGENTA_SLUG): AgentChatBindings {
         ),
       );
     } finally {
+      inflightRef.current = false;
       setIsThinking(false);
       streamingIndexRef.current = null;
     }
   };
 
   const clearHistory = async () => {
+    clearChat(agentSlug);
+    setMessages([]);
+    setToolEvents([]);
+    setRuns([]);
+    setConversationId(null);
     try {
       const res = await fetch(
         `/api/conversations/current?agentSlug=${encodeURIComponent(agentSlug)}`,
@@ -283,13 +398,12 @@ export function useAgent(agentSlug: string = AGENTA_SLUG): AgentChatBindings {
     } catch {
       /* ignore */
     }
-    setMessages([]);
-    setToolEvents([]);
   };
 
   return {
     messages,
     toolEvents,
+    runs,
     sendMessage,
     isThinking,
     clearHistory,

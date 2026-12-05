@@ -132,17 +132,18 @@ Failure mapping: N/A — this tool always succeeds and returns a handoff summary
 
 Purpose: When verified web search and official indicators cannot satisfy the request, request paid dataset or analysis from ERC-8004 registered services via AgentA (discover → pay → return).
 
-When NOT to use: Before exhausting lookup_official_indicator and search_verified_evidence (max 2 searches/turn).
+When NOT to use: Before exhausting lookup_official_indicator and search_verified_evidence (max 2 searches/turn). Also not for a prose research question, an image, or /analyze — this tool cannot stage a file, and /analyze rejects a body with no inputCID.
 
 Input fields:
 - intent (required): what paid on-chain data or service is needed
 - capabilityHint (optional): ERC-8004 tag e.g. csv-analysis, marine-dataset, file-storage
-- budgetUsdc (optional): max spend; auto-approval up to $0.05
+- budgetUsdc (optional): max USDC. Omit it; the auto-approval ceiling is $0.05. Do not pass 0.1.
 
 Failure mapping:
-- permission → budget exceeded or user approval needed; explain and ask user
-- not_found → no registered service for capability; note gap in brief
-- system_error → on-chain delegation failed; do not retry blindly`,
+- permission → budget above $0.05; explain and ask the user before any higher spend
+- validation → missing inputCID or a file this tool cannot upload; do not call the paid route
+- not_found → no registered service for that capability
+- system_error → delegation failed; do not retry blindly`,
 };
 
 // ── Error category to agent behavior mapping ──────────────────────────────

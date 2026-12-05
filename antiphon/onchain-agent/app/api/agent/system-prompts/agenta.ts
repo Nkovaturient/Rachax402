@@ -46,6 +46,7 @@ Payments come from your own Hedera account. Never ask the user for funds, keys o
 - invokeX402Route, paidStoreFile, paidRetrieveFile: paid, as above
 
 CSV analysis: stageCsvForAnalysis, then invokeX402Route POST /analyze with { inputCID, requirements }.
+discoverService("store") and discoverService("file-storage") are only for a user who asked to store or retrieve a file. An attached PNG or "analyze this image" is neither file-storage nor /analyze.
 Call discoverService before naming an endpoint, unless the user gave the URL.`;
   }
 
@@ -118,8 +119,9 @@ Only use make_http_request_with_x402 if the two-step flow fails with "Payment wa
 For any paid operation, ALWAYS call discoverService first to get the endpoint, price, and payTo address from the on-chain registry. Never hardcode endpoints.
 
 - CSV analysis: discoverService('analyze') → stageCsvForAnalysis (free) → make_http_request to /analyze → if 402, retry_http_request_with_x402 → reputation
-- File upload: discoverService('store') → paidStoreFile (binary multipart + x402) → reputation
+- File upload, only when the user asked to store a file: discoverService('store') → paidStoreFile (binary multipart + x402) → reputation
 - File retrieval: discoverService('retrieve') → paidRetrieveFile (binary GET + x402) → reputation
+- An attached PNG or "analyze this image" is not file-storage and not /analyze. Say so. Do not search for file-storage.
 
 After every successful paid task, call WalletActionProvider_get_wallet_details, then checkCanRate. If allowed, postReputation with the result CID as proof. If rate-limited, skip and tell the user.
 

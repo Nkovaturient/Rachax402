@@ -101,12 +101,15 @@ In local dev (`npm run dev`), discovery routes paid calls to `localhost:8000` (s
 
 | Key | Source |
 |-----|--------|
-| `ANTHROPIC_API_KEY` | [Anthropic Console](https://console.anthropic.com/) |
+| `ANTHROPIC_API_KEY` | [Anthropic Console](https://console.anthropic.com/) — explicit Claude option only; Auto uses the free models |
+| `GROQ_API_KEY` and/or `GEMINI_API_KEY` | Free session model selector (no deposit). Optional `GROQ_BASE_URL`, `GEMINI_BASE_URL` |
 | `CDP_API_KEY_NAME` + `CDP_API_KEY_PRIVATE_KEY` | [CDP Portal](https://portal.cdp.coinbase.com/) |
 | `PINATA_JWT` + `PINATA_GATEWAY` | [Pinata](https://app.pinata.cloud/) — free staging (`pinFileToIPFS` + `pinJSONToIPFS` scopes) |
 | `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` | [Supabase Dashboard](https://supabase.com/dashboard) → Project Settings → API |
 | `DATABASE_URL` + `DIRECT_URL` | Supabase → Project Settings → Database (pooler + direct) |
 | `TAVILY_API_KEY` | [Tavily](https://tavily.com/) — powers SDG agent `search_verified_evidence` |
+
+The composer defaults to Auto. The choice is `sessionStorage` key `antiphon-model` and is sent as `model`. Claude is listed only when `ANTHROPIC_API_KEY` is set. Auto returns 400 if neither free key is set.
 
 ### Auth & Database (Supabase + Prisma)
 

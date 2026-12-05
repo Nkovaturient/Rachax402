@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { NetworkSwitch } from "@/app/components/NetworkSwitch";
+import { clearAllChats } from "@/lib/chat/session-cache";
 
 const NAV_LINKS = [
   { label: "Marketplace", href: "/marketplace" },
@@ -35,6 +36,7 @@ export function SiteHeader() {
   }, [pathname]);
 
   const signOut = async () => {
+    clearAllChats();
     const supabase = createClient();
     await supabase.auth.signOut();
     window.location.href = "/";

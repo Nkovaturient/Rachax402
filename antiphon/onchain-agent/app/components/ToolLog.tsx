@@ -10,6 +10,7 @@ export interface ToolEvent {
   durationMs?: number;
   query?: string;
   preview?: string;
+  runId?: string;
 }
 
 type Props = {

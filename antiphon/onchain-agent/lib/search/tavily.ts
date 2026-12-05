@@ -35,7 +35,7 @@ export async function searchTavily(query: string, maxResults = 5): Promise<WebSe
         query,
         ok: false,
         results: [],
-        error: `Tavily HTTP ${res.status}${text ? `: ${text.slice(0, 120)}` : ""}`,
+        error: `Tavily HTTP ${res.status}${text ? `: ${text.slice(0, 500)}` : ""}`,
       };
     }
 

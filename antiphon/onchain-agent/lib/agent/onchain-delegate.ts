@@ -29,8 +29,8 @@ export type OnchainDelegateResult = {
   agentAddress?: string;
 };
 
-const DEFAULT_BUDGET = 0.1;
 const BUDGET_THRESHOLD = 0.05;
+const DEFAULT_BUDGET = BUDGET_THRESHOLD;
 
 export async function delegateOnchainService(
   req: OnchainDelegateRequest,
@@ -66,8 +66,9 @@ export async function delegateOnchainService(
     }
 
     const endpoint = discovered.endpoint;
-    const price = `$${discovered.price} USDC`;
-    if (discovered.price > budget) {
+    const price = discovered.priceLabel;
+    const hedera = discovered.networkMode === "hedera-testnet" || discovered.networkMode === "hedera-mainnet";
+    if (!hedera && discovered.price > budget) {
       return {
         ok: false,
         intent: req.intent,
@@ -75,6 +76,20 @@ export async function delegateOnchainService(
         endpoint,
         price,
         error: `Service price ${price} exceeds budget $${budget}`,
+      };
+    }
+
+    const routePath = req.routePath ?? discovered.routePath ?? inferRoutePath(capability);
+    const body = req.jsonBody ?? {};
+    if (routePath === "/analyze" && (typeof body.inputCID !== "string" || body.inputCID.trim() === "")) {
+      return {
+        ok: false,
+        intent: req.intent,
+        capability,
+        endpoint,
+        price,
+        error:
+          "POST /analyze requires inputCID from a staged CSV. This delegate cannot upload files, and a prose question or image has no CID.",
       };
     }
 
@@ -89,7 +104,6 @@ export async function delegateOnchainService(
       };
     }
 
-    const routePath = req.routePath ?? discovered.routePath ?? inferRoutePath(capability);
     if (routePath === "/upload" || routePath === "/retrieve") {
       return {
         ok: false,
@@ -102,7 +116,7 @@ export async function delegateOnchainService(
       walletProvider,
       endpoint,
       "POST",
-      req.jsonBody ?? { requirements: req.intent },
+      Object.keys(body).length > 0 ? body : { requirements: req.intent },
     );
 
     if (!invoked.ok) {

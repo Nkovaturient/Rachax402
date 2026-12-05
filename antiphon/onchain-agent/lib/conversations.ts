@@ -27,14 +27,40 @@ export async function getOrCreateConversation(
   });
 }
 
+export async function loadCurrentTranscript(userId: string, agentSlug: string = AGENTA_SLUG) {
+  const latest = await prisma.conversation.findFirst({
+    where: { userId, agentSlug },
+    orderBy: { updatedAt: "desc" },
+    include: {
+      messages: {
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: MAX_HISTORY_MESSAGES,
+      },
+    },
+  });
+
+  if (latest) {
+    return {
+      id: latest.id,
+      agentSlug: latest.agentSlug,
+      messages: [...latest.messages].reverse(),
+    };
+  }
+
+  const created = await prisma.conversation.create({
+    data: { userId, agentSlug },
+  });
+  return { id: created.id, agentSlug: created.agentSlug, messages: [] };
+}
+
 export async function loadModelMessages(conversationId: string): Promise<ModelMessage[]> {
   const rows = await prisma.message.findMany({
     where: { conversationId },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: MAX_HISTORY_MESSAGES,
   });
 
-  return rows.map((m) => ({
+  return rows.reverse().map((m) => ({
     role: m.role as "user" | "assistant",
     content: m.content,
   }));

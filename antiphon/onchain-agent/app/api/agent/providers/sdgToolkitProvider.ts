@@ -4,7 +4,7 @@ import { getSdgAgent } from "@/lib/data/registry";
 import { boostQuery } from "@/lib/search/site-hints";
 import { searchTavily } from "@/lib/search/tavily";
 import { getPendingFile } from "../file-context";
-import { errorResult, type SdgToolResult } from "@/lib/sdg/tool-errors";
+import { errorResult, type ErrorCategory, type SdgToolResult } from "@/lib/sdg/tool-errors";
 import { TOOL_DESCRIPTIONS } from "@/lib/sdg/toolkit";
 import { parseUploadedFile, SUPPORTED_LABEL } from "@/lib/sdg/file-parser";
 import type { WebSearchPayload } from "@/lib/search/types";
@@ -92,10 +92,20 @@ export function getSdgToolkitTools(options?: {
       const result: WebSearchPayload = await searchTavily(boosted);
 
       if (!result.ok) {
+        const message = result.error ?? "Search provider returned an error.";
+        const blocked = /pii|query blocked/i.test(message);
+        if (blocked && boosted !== query) {
+          const plain = await searchTavily(query);
+          if (plain.ok && plain.results.length > 0) {
+            return { ok: true, data: plain };
+          }
+        }
         return {
           ok: false,
-          error_category: "system_error",
-          error: result.error ?? "Search provider returned an error.",
+          error_category: blocked ? "validation" : "system_error",
+          error: blocked
+            ? `Search provider rejected the query (${message}). Rephrase once without site: filters or personal data.`
+            : message,
         };
       }
 
@@ -204,7 +214,7 @@ export function getSdgToolkitTools(options?: {
       budgetUsdc: z
         .number()
         .optional()
-        .describe("Max USDC to spend (default 0.1, auto-approval up to 0.05)"),
+        .describe("Max USDC to spend. Omit it to use the $0.05 auto-approval ceiling. A higher value is refused until the user confirms."),
     }),
     execute: async ({ intent, capabilityHint, budgetUsdc }): Promise<SdgToolResult> => {
       const result = await delegateOnchainService({
@@ -214,10 +224,11 @@ export function getSdgToolkitTools(options?: {
       });
 
       if (!result.ok) {
+        const message = result.error ?? "On-chain delegation failed";
         return {
           ok: false,
-          error_category: "permission",
-          error: result.error ?? "On-chain delegation failed",
+          error_category: delegateErrorCategory(message),
+          error: message,
         };
       }
 
@@ -264,4 +275,18 @@ export function getSdgToolkitTools(options?: {
   });
 
   return tools;
+}
+
+function delegateErrorCategory(message: string): ErrorCategory {
+  const lower = message.toLowerCase();
+  if (lower.includes("budget") || lower.includes("auto-approval") || lower.includes("confirm spend")) {
+    return "permission";
+  }
+  if (lower.includes("no agents registered") || lower.includes("not configured")) {
+    return "not_found";
+  }
+  if (lower.includes("inputcid") || lower.includes("cannot upload") || lower.includes("requires")) {
+    return "validation";
+  }
+  return "system_error";
 }
