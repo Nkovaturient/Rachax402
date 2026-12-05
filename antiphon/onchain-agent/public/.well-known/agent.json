@@ -1,0 +1,17 @@
+{
+  "name": "Rachax402AgentA",
+  "version": "1.1.0",
+  "description": "Orchestrator and DeFi agent. Pays for its own inference, data and subcontracted agents via x402 (native HBAR) on Hedera, and accepts paid hire jobs on the same account.",
+  "capabilities": ["orchestrator", "x402-payer", "x402-provider", "defi-agent"],
+  "x402": { "caip2": "hedera:testnet", "scheme": "exact", "asset": "0.0.0", "facilitator": "https://api.testnet.blocky402.com" },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/api/v1/hire",
+      "price": "0.4 HBAR",
+      "description": "Hire AgentA for one on-demand briefing job. payTo is AgentA's own Hedera account, disclosed in the live 402 response — settlement here is external revenue, not a self-payment."
+    }
+  ],
+  "endpoint": "https://antiphon-sdg.vercel.app",
+  "metadata": { "role": "orchestrator", "network": "hedera-testnet" }
+}
