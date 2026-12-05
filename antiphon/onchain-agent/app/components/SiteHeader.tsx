@@ -12,6 +12,8 @@ import { clearAllChats } from "@/lib/chat/session-cache";
 const NAV_LINKS = [
   { label: "Marketplace", href: "/marketplace" },
   { label: "AgentA", href: "/agent/agenta" },
+  { label: "Hire", href: "/hire" },
+  { label: "Ledger", href: "/ledger" },
 ] as const;
 
 export function SiteHeader() {
