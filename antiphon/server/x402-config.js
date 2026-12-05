@@ -43,12 +43,14 @@ export const HEDERA_MAX_TIMEOUT_SECONDS = 60;
 /**
  * Fixed HBAR quotes per endpoint, in tinybars.
  * analyze $0.01 → 0.2 HBAR · upload $0.10 → 2 HBAR · retrieve $0.005 → 0.1 HBAR
+ * signal $0.02 → 0.4 HBAR (market-signal-server.js)
  * (implied rate ≈ $0.05/HBAR, the Hedera testnet network exchange rate).
  */
 export const HBAR_PRICES = {
   analyze: '20000000',
   upload: '200000000',
   retrieve: '10000000',
+  signal: '40000000',
 };
 
 /** Same prices expressed in HTS USDC smallest units (6 decimals). */
@@ -56,6 +58,7 @@ export const HTS_USDC_PRICES = {
   analyze: '10000',
   upload: '100000',
   retrieve: '5000',
+  signal: '20000',
 };
 
 /** Human-readable HBAR amounts, for health/docs only. */
@@ -63,6 +66,7 @@ export const HBAR_LABELS = {
   analyze: '0.2',
   upload: '2',
   retrieve: '0.1',
+  signal: '0.4',
 };
 
 /**

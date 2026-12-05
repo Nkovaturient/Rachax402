@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "node pinata-server.js",
     "dev:agent": "node agentB-server.js",
+    "dev:signal": "node market-signal-server.js",
+    "dev:all": "concurrently \"node pinata-server.js\" \"node agentB-server.js\" \"node market-signal-server.js\"",
     "dev:both": "concurrently \"node pinata-server.js\" \"node agentB-server.js\"",
     "start": "node pinata-server.js",
     "test": "node test-client.js",

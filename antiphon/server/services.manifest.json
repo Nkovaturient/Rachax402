@@ -3,7 +3,7 @@
     "name": "AntiphonDataAnalyzer",
     "serviceKey": "DataAnalyzer",
     "capabilityTags": ["csv-analysis", "statistics", "data-transformation"],
-    "endpoint": "https://rachax402-analyzer-service.up.railway.app",
+    "endpoint": "https://rachax402-analyzer.vercel.app",
     "routes": [{ "method": "POST", "path": "/analyze", "price": "$0.01", "pricingKey": "baseRate" }],
     "pricing": { "baseRate": 0.01, "currency": "USDC" }
   },
@@ -11,11 +11,19 @@
     "name": "IpfsStorageAgent",
     "serviceKey": "storage",
     "capabilityTags": ["file-storage", "ipfs", "decentralized-storage"],
-    "endpoint": "https://rachax402-storacha-service.up.railway.app",
+    "endpoint": "https://rachax402-services.vercel.app",
     "routes": [
       { "method": "POST", "path": "/upload", "price": "$0.1", "pricingKey": "upload" },
       { "method": "GET", "path": "/retrieve", "price": "$0.005", "pricingKey": "retrieve" }
     ],
     "pricing": { "upload": 0.1, "retrieve": 0.005, "currency": "USDC" }
+  },
+  {
+    "name": "AntiphonMarketSignal",
+    "serviceKey": "MarketSignal",
+    "capabilityTags": ["market-signal", "hedera", "price-feed", "defi-data"],
+    "endpoint": "https://rachax402-market-signal.vercel.app",
+    "routes": [{ "method": "GET", "path": "/signal", "price": "$0.02", "pricingKey": "signal" }],
+    "pricing": { "signal": 0.02, "currency": "USDC" }
   }
 ]
