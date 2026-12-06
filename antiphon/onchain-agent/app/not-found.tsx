@@ -1,12 +1,10 @@
 import Link from "next/link";
 import { SiteHeader } from "@/app/components/SiteHeader";
 import { SiteFooter } from "@/app/components/SiteFooter";
-import { PlatformAtmosphere } from "@/app/components/ui/PlatformAtmosphere";
 
 export default function NotFound() {
   return (
-    <div className="theme-paper flex min-h-screen flex-col">
-      <PlatformAtmosphere variant="paper" />
+    <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="shell flex flex-grow flex-col items-start justify-center py-24">
         <p className="label-caps mb-5">Error 404</p>
