@@ -51,7 +51,9 @@ export const HEDERA_TESTNET_CONTRACTS = {
   saucerSwapV1Router: "0x0000000000000000000000000000000000004b40" as Address,
   saucerSwapV2Router: "0x0000000000000000000000000000000000159398" as Address,
   whbarToken: "0x0000000000000000000000000000000000003aD2" as Address,
-  usdcToken: "0x0000000000000000000000000000000000068cDa" as Address,
+  // Token 0.0.5449 (the testnet USDC the Guard's deploy script actually allowlisted; see
+  // contracts/rachax402/README.md). 0x1549 is 5449 in hex.
+  usdcToken: "0x0000000000000000000000000000000000001549" as Address,
 };
 
 /** Mainnet never borrows testnet addresses: a testnet contract has no code on chain 295. */
