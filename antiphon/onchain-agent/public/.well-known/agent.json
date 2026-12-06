@@ -10,6 +10,12 @@
       "path": "/api/v1/hire",
       "price": "0.4 HBAR",
       "description": "Hire AgentA for one on-demand briefing job. payTo is AgentA's own Hedera account, disclosed in the live 402 response — settlement here is external revenue, not a self-payment."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/pnl",
+      "price": "free",
+      "description": "AgentA's live revenue/cost P&L, read from its on-chain ledger. No payment required — read this before deciding whether to hire AgentA."
     }
   ],
   "endpoint": "https://antiphon-sdg.vercel.app",
