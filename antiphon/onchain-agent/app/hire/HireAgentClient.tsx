@@ -82,37 +82,51 @@ export default function HireAgentClient() {
   }
 
   return (
-    <div className="w-full max-w-[32rem]">
-      <div className="reveal surface-raised rounded-2xl p-7 sm:p-8">
-        <p className="label-caps mb-4">Hire</p>
-        <h1 className="font-display text-2xl font-medium tracking-tight text-primary">
-          Hire AgentA
+    <div className="m-auto w-full max-w-[36rem]">
+      <div className="reveal surface-raised rounded-2xl p-6 transition-shadow duration-300 sm:p-8">
+        <p className="label-caps mb-3">One paid job</p>
+        <h1 className="font-display text-2xl font-medium tracking-tight text-primary sm:text-[1.7rem]">
+          Hire Agent_A
         </h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-secondary">
-          Pay AgentA&apos;s x402 hire endpoint directly from your own HashPack wallet —{" "}
-          {HIRE_PRICE_HBAR} HBAR, settled on Hedera Testnet via Blocky402. This is a real
-          on-chain payment from your account to AgentA&apos;s, logged as external revenue on
-          AgentA&apos;s ledger.
+        <p className="mt-2 max-w-[46ch] text-[13.5px] leading-relaxed text-secondary">
+          Pay {HIRE_PRICE_HBAR} HBAR from your wallet. AgentA returns the live HBAR price, then can
+          run a market signal or a CSV analysis for you.
         </p>
 
-        <div className="mt-6 rounded-lg border border-white/[0.09] bg-white/[0.03] px-4 py-3 text-[12px] text-secondary">
-          <div className="flex justify-between">
-            <span className="text-muted">Price</span>
-            <span>{HIRE_PRICE_HBAR} HBAR</span>
-          </div>
-          <div className="mt-1 flex justify-between">
-            <span className="text-muted">Network</span>
-            <span>Hedera Testnet</span>
-          </div>
-          <div className="mt-1 flex justify-between">
-            <span className="text-muted">Wallet</span>
-            <span>{accountId ?? "Not connected"}</span>
-          </div>
+        <ul className="mt-4 flex flex-wrap gap-1.5">
+          {["0.4 HBAR", "Hedera Testnet", "x402", "HashScan receipt"].map((label) => (
+            <li
+              key={label}
+              className="rounded-full border border-white/[0.1] bg-white/[0.03] px-2.5 py-1 text-[11px] text-secondary transition-colors duration-200 hover:border-white/25 hover:text-primary"
+            >
+              {label}
+            </li>
+          ))}
+        </ul>
+
+        <ul className="mt-5 grid gap-2 sm:grid-cols-3">
+          {[
+            ["Live price", "HBAR in USD, read when you pay."],
+            ["Market signal", "Mirror Node, CoinGecko, and a pool quote."],
+            ["CSV analysis", "A file in, statistics back. AgentA pays that call."],
+          ].map(([title, body]) => (
+            <li
+              key={title}
+              className="rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-3 transition-colors duration-200 hover:border-white/20"
+            >
+              <p className="text-[12px] font-medium text-primary">{title}</p>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-muted">{body}</p>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-white/[0.09] bg-white/[0.03] px-4 py-3 text-[12px] text-secondary">
+          <span className="text-muted">Wallet</span>
+          <span className="truncate font-mono text-[11px]">{accountId ?? "Not connected"}</span>
         </div>
 
-        <p className="mt-3 text-[11px] text-muted">
-          HashPack&apos;s confirmation screen will say &quot;You receive: Nothing&quot; — that&apos;s
-          expected, it means your own account gets nothing back. The 0.4 HBAR goes to AgentA.
+        <p className="mt-3 text-[11px] leading-relaxed text-muted">
+          HashPack may say you receive nothing. The {HIRE_PRICE_HBAR} HBAR is paid to AgentA, not back to you.
         </p>
 
         {!accountId ? (
@@ -131,7 +145,11 @@ export default function HireAgentClient() {
             disabled={status === "paying"}
             className="btn btn-primary btn-block mt-6"
           >
-            {status === "paying" ? "Paying..." : `Hire AgentA — ${HIRE_PRICE_HBAR} HBAR`}
+            {status === "paying"
+              ? "Paying..."
+              : status === "success"
+                ? `Hired ✓ — Hire again (${HIRE_PRICE_HBAR} HBAR)`
+                : `Fund again — ${HIRE_PRICE_HBAR} HBAR`}
           </button>
         )}
 
@@ -143,7 +161,7 @@ export default function HireAgentClient() {
 
         {status === "success" && settlementTx && (
           <div className="mt-4 rounded-lg border border-[#7ee2b8]/25 bg-[#7ee2b8]/[0.08] px-3 py-2 text-[12px] text-[#7ee2b8]">
-            <p>Paid. Settlement landed on AgentA&apos;s account.</p>
+            <p>Paid. {HIRE_PRICE_HBAR} HBAR settled to AgentA.</p>
             <a
               href={`https://hashscan.io/testnet/transaction/${settlementTx}`}
               target="_blank"

@@ -48,6 +48,26 @@ interface SessionsResponse {
   total: number;
 }
 
+interface GuardStatus {
+  guardAddress: string;
+  agentOperator: string;
+  operatorMatches: boolean;
+  paused: boolean;
+  maxTxAmountHbar: number;
+  dailySpendLimitHbar: number;
+  approvalThresholdHbar: number;
+  maxSlippageBps: number;
+  remainingDailyLimitHbar: number;
+  routerAllowed: boolean;
+  whbarAllowed: boolean;
+  usdcAllowed: boolean;
+}
+
+interface DefiDemoResult {
+  allowed: { txHash: string; hashScanUrl: string };
+  blocked: { txHash: string; hashScanUrl: string; reason: string };
+}
+
 function KpiCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-[118px] flex-1 flex-col gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.025] px-3.5 py-3">
@@ -63,6 +83,16 @@ function pct(n: number | null) {
 }
 function ms(n: number) {
   return n >= 1000 ? `${(n / 1000).toFixed(1)}s` : `${n}ms`;
+}
+
+function plainGuardError(raw: string, hasStatus: boolean): string {
+  if (/FAIL_INVALID|getRemainingDailyLimitWei/i.test(raw)) {
+    return hasStatus
+      ? "Hedera’s RPC blipped. Caps below are the last good read."
+      : "Hedera’s RPC didn’t answer. Retry.";
+  }
+  if (raw.length > 160) return "Couldn’t read the guard. Retry.";
+  return raw;
 }
 
 function SectionHeading({ title, meta }: { title: string; meta?: string }) {
@@ -82,6 +112,46 @@ export default function AdminPage() {
   const [sessions, setSessions] = useState<SessionsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rolling, setRolling] = useState<string | null>(null);
+  const [guardStatus, setGuardStatus] = useState<GuardStatus | null>(null);
+  const [guardError, setGuardError] = useState<string | null>(null);
+  const [demoRunning, setDemoRunning] = useState(false);
+  const [demoResult, setDemoResult] = useState<DefiDemoResult | null>(null);
+  const [demoError, setDemoError] = useState<string | null>(null);
+
+  function loadGuardStatus() {
+    setGuardError(null);
+    fetch("/api/admin/defi-demo")
+      .then((r) => r.json())
+      .then((json) => {
+        if (json.ok) setGuardStatus(json.status);
+        else setGuardError(plainGuardError(json.error ?? "Couldn’t read the guard.", guardStatus !== null));
+      })
+      .catch(() => setGuardError("Couldn’t read the guard."));
+  }
+
+  useEffect(() => {
+    loadGuardStatus();
+  }, []);
+
+  async function runDefiDemo() {
+    setDemoRunning(true);
+    setDemoError(null);
+    setDemoResult(null);
+    try {
+      const res = await fetch("/api/admin/defi-demo", { method: "POST" });
+      const json = await res.json();
+      if (json.ok) {
+        setDemoResult(json.result);
+        loadGuardStatus();
+      } else {
+        setDemoError(plainGuardError(json.error ?? "Demo didn’t finish.", guardStatus !== null));
+      }
+    } catch {
+      setDemoError("Demo didn’t finish.");
+    } finally {
+      setDemoRunning(false);
+    }
+  }
 
   useEffect(() => {
     Promise.all([
@@ -287,6 +357,64 @@ export default function AdminPage() {
         ) : (
           <p className="text-[12px] text-muted">No sessions recorded yet.</p>
         )}
+      </section>
+
+      <section>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <SectionHeading title="Guarded swap · Hedera Testnet" />
+          <button
+            type="button"
+            onClick={runDefiDemo}
+            disabled={demoRunning || guardStatus?.paused}
+            className="btn btn-ghost btn-sm disabled:opacity-40"
+          >
+            {demoRunning ? "Running…" : "Run demo"}
+          </button>
+        </div>
+        {guardError && (
+          <p className="mb-3 text-[12px] text-red-300">
+            {guardError}{" "}
+            <button type="button" onClick={loadGuardStatus} className="underline">
+              Retry
+            </button>
+          </p>
+        )}
+        {guardStatus && (
+          <div className="mb-4 flex flex-wrap gap-2">
+            <KpiCard label="Operator match" value={guardStatus.operatorMatches ? "Yes" : "No"} />
+            <KpiCard label="Paused" value={guardStatus.paused ? "Yes" : "No"} />
+            <KpiCard label="Max tx cap" value={`${guardStatus.maxTxAmountHbar} HBAR`} />
+            <KpiCard label="Daily cap" value={`${guardStatus.dailySpendLimitHbar} HBAR`} />
+            <KpiCard label="Remaining today" value={`${guardStatus.remainingDailyLimitHbar} HBAR`} />
+            <KpiCard label="Slippage floor" value={`${guardStatus.maxSlippageBps / 100}%`} />
+          </div>
+        )}
+        {demoError && <p className="mb-3 text-[12px] text-red-300">{demoError}</p>}
+        {demoResult && (
+          <div className="space-y-1.5 font-mono text-[11px]">
+            <p className="text-[#7ee2b8]">
+              Swap settled:{" "}
+              <a href={demoResult.allowed.hashScanUrl} target="_blank" rel="noreferrer" className="underline">
+                HashScan ↗
+              </a>
+            </p>
+            <p className="text-[#f2a65a]">
+              Block refused ({demoResult.blocked.reason}):{" "}
+              <a href={demoResult.blocked.hashScanUrl} target="_blank" rel="noreferrer" className="underline">
+                HashScan ↗
+              </a>
+            </p>
+          </div>
+        )}
+        <p className="mt-2 max-w-[68ch] text-[11px] leading-relaxed text-muted">
+          The 1 HBAR swap proves a trade inside the cap settles. The block shows an over-cap trade
+          is refused and no HBAR moves. Both run so the guard is seen allowing and stopping. Each
+          is on the{" "}
+          <a href="/ledger" className="underline">
+            ledger
+          </a>
+          .
+        </p>
       </section>
 
       <section>

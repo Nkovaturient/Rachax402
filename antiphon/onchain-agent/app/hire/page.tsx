@@ -7,13 +7,13 @@ import dynamic from "next/dynamic";
 const HireAgentClient = dynamic(() => import("./HireAgentClient"), {
   ssr: false,
   loading: () => (
-    <div className="w-full max-w-[32rem]">
-      <div className="reveal surface-raised rounded-2xl p-7 sm:p-8">
-        <p className="label-caps mb-4">Hire</p>
+    <div className="m-auto w-full max-w-[36rem]">
+      <div className="reveal surface-raised rounded-2xl p-6 sm:p-8">
+        <p className="label-caps mb-3">One paid job</p>
         <h1 className="font-display text-2xl font-medium tracking-tight text-primary">
           Hire AgentA
         </h1>
-        <p className="mt-4 text-[13px] text-muted">Loading wallet connector...</p>
+        <p className="mt-4 text-[13px] text-muted">Opening wallet connector…</p>
       </div>
     </div>
   ),
