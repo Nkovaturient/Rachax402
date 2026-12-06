@@ -155,6 +155,12 @@ export default function HireAgentClient() {
           </div>
         )}
 
+        {status === "success" && (
+          <Link href="/agent/agenta" className="btn btn-primary btn-block mt-3">
+            Continue to AgentA Arena →
+          </Link>
+        )}
+
         {jobResult ? (
           <pre className="mt-4 max-h-64 overflow-auto rounded-lg border border-white/[0.09] bg-black/30 p-3 text-[11px] text-secondary">
             {JSON.stringify(jobResult, null, 2)}
