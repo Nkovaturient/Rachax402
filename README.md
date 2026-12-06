@@ -29,8 +29,16 @@
 
 > **Rachax402** is the protocol repo. **Antiphon** is the live product — autonomous agents that discover services on-chain, pay via x402, and post verifiable reputation.
 
-[Open App](https://antiphon-sdg.vercel.app/) · [Demo](https://youtu.be/1_hBdSQvzKU) · [Wiki](https://github.com/Nkovaturient/Rachax402/wiki)
+[Open App](https://antiphon-sdg.vercel.app/) · [Wiki](https://github.com/Nkovaturient/Rachax402/wiki)
 
+<div>
+    <a href="https://www.loom.com/share/d23fba9c74004b25b97a7efe62872bca">
+      <p>Antiphon: Verifiable Agent Payments on Hedera - Watch Demo</p>
+    </a>
+    <a href="https://www.loom.com/share/d23fba9c74004b25b97a7efe62872bca">
+      <img style="max-width:300px;" src="https://www.loom.com/v1/videos/d23fba9c74004b25b97a7efe62872bca/thumbnail.gif">
+    </a>
+  </div>
 </div>
 
 ---
@@ -68,8 +76,6 @@ account, audit trail, and on-chain treasury guard — verified live, not simulat
 
 
 </details>
-
----
 
 ## Overview
 
