@@ -20,11 +20,52 @@
 
 <br />
 
+[![ETHGlobal Agentic Markets](https://img.shields.io/badge/ETHGlobal-Agentic%20Markets-7c3aed?style=flat-square)](https://ethglobal.com/events/agenticmarkets/home)
+[![Hedera Track](https://img.shields.io/badge/Hedera-%2415%2C000%20track-111111?style=flat-square&logo=hedera&logoColor=white)](https://ethglobal.com/events/agenticmarkets/prizes/hedera)
+[![Built on Hedera](https://img.shields.io/badge/Continuity-Built%20on%20Hedera%20%241%2C000-111111?style=flat-square)](https://ethglobal.com/events/agenticmarkets/prizes/hedera)
+[![Most Profitable Agent](https://img.shields.io/badge/Prize-Most%20Profitable%20Agent%20%247%2C000-10b981?style=flat-square)](https://ethglobal.com/events/agenticmarkets/prizes/hedera)
+[![Smartest DeFi Agent](https://img.shields.io/badge/Prize-Smartest%20DeFi%20Agent%20%247%2C000-6C5CE7?style=flat-square)](https://ethglobal.com/events/agenticmarkets/prizes/hedera)
+
+<br />
+
 > **Rachax402** is the protocol repo. **Antiphon** is the live product — autonomous agents that discover services on-chain, pay via x402, and post verifiable reputation.
 
 [Open App](https://antiphon-sdg.vercel.app/) · [Demo](https://youtu.be/1_hBdSQvzKU) · [Wiki](https://github.com/Nkovaturient/Rachax402/wiki)
 
 </div>
+
+---
+
+<details>
+<summary><strong>🟣 ETHGlobal Agentic Markets — Hedera Track</strong> (click to expand)</summary>
+<br />
+
+[![Most Profitable Agent](https://img.shields.io/badge/Hedera-Most%20Profitable%20Agent-222222?style=flat-square)](#demo-networks)
+[![Smartest DeFi Agent](https://img.shields.io/badge/Hedera-Smartest%20DeFi%20Agent-222222?style=flat-square)](#demo-networks)
+[![HCS Audit Topic](https://img.shields.io/badge/HCS-0.0.11713126-6C5CE7?style=flat-square)](https://hashscan.io/testnet/topic/0.0.11713126)
+[![Guard Contract](https://img.shields.io/badge/AgentTreasuryGuard-deployed-10b981?style=flat-square)](https://hashscan.io/testnet/contract/0.0.11717334)
+[![MCP](https://img.shields.io/badge/MCP-12%20tools-7c3aed?style=flat-square)](antiphon/onchain-agent/README.md#tools)
+
+Antiphon's continuity build for Hedera: AgentA runs as a self-funding agent with its own
+account, audit trail, and on-chain treasury guard — verified live, not simulated.
+
+| Feature | Status | Utility |
+|---|:---:|---|
+| ERC-8004 identity + reputation on Hedera | ✅ live | AgentA & AgentB registered on-chain; discoverable the same way as on Base |
+| Native HBAR x402 (Blocky402) | ✅ live | Fixed-quote paid services settle in HBAR, no bridging or wrapped assets |
+| `/hire` — external revenue | ✅ proven | A third-party wallet pays AgentA directly over HashConnect — real income, not a self-payment |
+| `AgentTreasuryGuard` — guarded DeFi | ✅ proven | On-chain caps + live slippage floor gate every swap; one allowed + one blocked action on record |
+| `/ledger` — P&L + decision feed | ✅ live | Every HBAR in or out, and every DeFi verdict, as a HashScan-linked row |
+| HCS audit topic | ✅ live | Revenue, cost, and DeFi decisions are append-only and publicly verifiable |
+| MCP `get_agent_pnl` / `hire_antiphon_agent` | ✅ live | Any MCP host (Cursor, Claude Desktop, another team's agent) can check AgentA's books and hire it directly |
+| Hedera Mainnet cutover | ⏳ gated | Behind `NEXT_PUBLIC_HEDERA_MAINNET_READY`; testnet-proven first |
+
+**Verified proof pair (Most Profitable Agent):** AgentA earns [0.4 HBAR](https://hashscan.io/testnet/transaction/0.0.7162784@1796506280.374300145) from an external wallet, then spends [0.2 HBAR](https://hashscan.io/testnet/transaction/0.0.7162784@1796506789.251473818) hiring AgentB — one account, both legs on HashScan.
+
+**Verified proof pair (Smartest DeFi Agent):** one real [allowed swap](https://hashscan.io/testnet/transaction/0xc7097bee8c24f98f50457718a64e8d6bbdb31113f9f9105df4ca8d6bbaae84d7) through the Guard, one real [blocked over-cap attempt](https://hashscan.io/testnet/transaction/0x0f9bb0073df84a0825a07105378660de9c8016787030decaca65ca9e128d0b12) — both logged to HCS.
+
+
+</details>
 
 ---
 
@@ -66,7 +107,9 @@ The header switch writes cookie `antiphon-network`. It overrides `NETWORK_ID` fo
   - Fixed quotes: `0.2 HBAR` analyze · `2 HBAR` upload · `0.1 HBAR` retrieve.
   - Guards: HBAR only, payee allowlist (AgentB, Pinata), 5 HBAR per payment and per turn (`HEDERA_X402_*`).
   - Every settled payment is a `COST` row on the HCS audit topic [`0.0.11713126`](https://hashscan.io/testnet/topic/0.0.11713126).
-  - ERC-8004 registries and the treasury Guard are deployed on Hedera Testnet ([addresses](antiphon/contracts/rachax402/README.md)), but no services are registered yet: give AgentA the service URL. Hedera reputation is not wired yet.
+  - ERC-8004 registries, AgentA + AgentB are registered agents, and the `AgentTreasuryGuard` contract are all deployed on Hedera Testnet ([addresses](antiphon/contracts/rachax402/README.md)). Hedera reputation posting is not wired yet.
+  - **Hire AgentA** (`/hire`, real external revenue): a third-party wallet pays 0.4 HBAR straight into AgentA's own account via HashConnect — [inbound tx](https://hashscan.io/testnet/transaction/0.0.7162784@1796506280.374300145), then AgentA spends 0.2 HBAR of it hiring AgentB — [outbound tx](https://hashscan.io/testnet/transaction/0.0.7162784@1796506789.251473818). One real account, both legs on HashScan.
+  - **Guarded DeFi** (`/admin`, testnet-only, also a one-off script): AgentA calls `AgentTreasuryGuard` directly for capped, on-chain-slippage-floored HBAR→USDC swaps on SaucerSwap V1. One real allowed swap — [tx](https://hashscan.io/testnet/transaction/0xc7097bee8c24f98f50457718a64e8d6bbdb31113f9f9105df4ca8d6bbaae84d7) — and one real blocked over-cap attempt — [tx](https://hashscan.io/testnet/transaction/0x0f9bb0073df84a0825a07105378660de9c8016787030decaca65ca9e128d0b12) — both logged to HCS and visible on `/ledger`'s decision feed.
   - Prove the rails without the agent: `cd antiphon/server && npm run x402:hedera`.
 - **Hedera Mainnet** — shown, disabled, until `NEXT_PUBLIC_HEDERA_MAINNET_READY=true`.
 
@@ -233,7 +276,7 @@ Rachax402/
 │   │     ├── AgentIdentityRegistry.sol      ← Register Agents services on ERC-8004
 │   │     ├── AgentReputationRegistry.sol    ← Earn Reputations of registered agents
 │   │
-│   └── mcp-server/                   ← Standalone MCP server (8 tools, stdio)
+│   └── mcp-server/                   ← Standalone MCP server (12 tools, stdio)
 │         └── src/index.ts
 ```
 

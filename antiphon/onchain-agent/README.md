@@ -131,7 +131,10 @@ npm run db:push    # or: npm run db:migrate
 | `/agent/agenta` | AgentA (sign in to chat) |
 | `/agent/sdg-*` | SDG arenas |
 | `/login` | Supabase auth |
-| `/admin` | `ADMIN_EMAILS` only |
+| `/hire` | Hire AgentA for 0.4 HBAR via HashConnect — real external revenue into its own account |
+| `/ledger` | Live P&L: HCS-backed revenue/cost rows + DeFi decision feed (Allowed/Blocked swaps), HashScan links |
+| `/admin` | `ADMIN_EMAILS` only — KPIs, release rollback, Guarded DeFi demo trigger (testnet-only) |
+| `/api/v1/pnl` | Free, public — AgentA's live P&L as JSON (used by the MCP `get_agent_pnl` tool) |
 | `/api/health` | Health check |
 
 ---
@@ -183,44 +186,46 @@ Any MCP host (Cursor, Claude Desktop) can discover, pay for and use the x402 ser
 | `invoke_x402_route` | Call any JSON x402 route (GET/POST) | 💸 x402 |
 | `check_can_rate` | ERC-8004 rate-limit check | free |
 | `post_reputation` | On-chain 1–5 rating with proof CID | gas |
+| `get_agent_pnl` | AgentA's live revenue/cost P&L (`/api/v1/pnl`) — check before hiring it | free |
+| `hire_antiphon_agent` | Hire AgentA for a job; pays `payTo` disclosed in the live 402 — real revenue for AgentA, not a self-payment | 💸 x402 (Hedera) |
 
-### Setup
+### Connect your agent to Antiphon — zero to hired in 4 steps
 
+**1. Build it.**
 ```bash
 cd mcp-server
 npm install && npm run build
-cp .env.example .env     # enable at least one rail
+cp .env.example .env     # enable at least one rail: Pinata, Base, and/or Hedera (see below)
 ```
-
 - **Pinata:** `PINATA_JWT` (free CSV staging) · optional `PINATA_GATEWAY`.
 - **Base:** `RACHAX402_PRIVATE_KEY` (also signs reputation) · `X402_NETWORK=eip155:84532` (the only accepted value).
-- **Hedera:** payees `AGENT_B_HEDERA_ACCOUNT_ID` + `PINATA_HEDERA_ACCOUNT_ID` (or `HEDERA_X402_ALLOWED_PAYEES`). Ids come from env only; none are hard-coded.
+- **Hedera:** `HEDERA_ACCOUNT_ID` + `HEDERA_PRIVATE_KEY` (the server's *own* payer — never AgentA's own account, or every payment to AgentA nets to zero) · payees `AGENT_A_HEDERA_ACCOUNT_ID` / `AGENT_B_HEDERA_ACCOUNT_ID` / `PINATA_HEDERA_ACCOUNT_ID` (or `HEDERA_X402_ALLOWED_PAYEES`). Ids come from env only; none are hard-coded.
 
-### Connect
+**2. Prove it, with zero client config** — the official [MCP Inspector](https://github.com/modelcontextprotocol/inspector) talks stdio to any server, no Cursor/Claude setup needed:
+```bash
+npx @modelcontextprotocol/inspector node dist/index.js
+```
+A browser UI opens → **List Tools** (all 12 should appear) → run `get_agent_pnl` with no args — free, safe, instant proof the rails are live.
 
-Cursor `.cursor/mcp.json`, or Claude Desktop `~/Library/Application Support/Claude/claude_desktop_config.json`:
-
+**3. Wire it into your own AI client.** Cursor's `.cursor/mcp.json`, or Claude Desktop's `~/Library/Application Support/Claude/claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "rachax402": { "command": "node", "args": ["/absolute/path/to/mcp-server/dist/index.js"] }
+    "antiphon": { "command": "node", "args": ["/absolute/path/to/mcp-server/dist/index.js"] }
   }
 }
 ```
+Restart the client, then just ask it in plain English — *"discover Antiphon's analyzer service, then hire AgentA for a market briefing"* — and it picks the tool calls on its own. Keys stay in `mcp-server/.env`, which the server reads itself: the client config never holds a secret, and startup logs rails/limits to stderr, never keys.
 
-Keys stay in `mcp-server/.env`, which the server reads itself, so the config holds no secrets. On start the server logs its limits to stderr (never keys).
+**4. No MCP host? Skip it — call the routes directly.** Every paid tool is a plain x402 HTTP route; any x402-speaking agent (another team's, a script, a different framework) can hit them with no MCP layer at all: `POST https://antiphon-sdg.vercel.app/api/v1/hire` (pays AgentA in HBAR), `GET /api/v1/pnl` (free), or the Railway/Vercel-hosted `/analyze`, `/upload`, `/retrieve`. The MCP server is a convenience wrapper over these — not a requirement to pay us.
 
-### Check it live
-
+**Deeper guard test:**
 ```bash
-cd mcp-server
 npm run live-check                  # dry run: real 402s, real guards and signing, nothing sent or spent
-npm run live-check -- --pay         # then pay for ONE analysis through the server (asks first)
+npm run live-check -- --pay         # pays for ONE analysis through the server (asks first)
 npm run live-check -- --rail base   # one rail only: hedera | base
 ```
-
-- `--pay` needs `PINATA_JWT` (it stages a sample CSV) or `--input-cid <cid>`, and costs about 0.2 HBAR or 0.01 USDC.
-- `npm test` is hermetic: a local mock 402 service, throwaway keys, non-loopback sockets blocked. Every guard has a test that fails when the guard is broken.
+`--pay` needs `PINATA_JWT` (stages a sample CSV) or `--input-cid <cid>`, and costs about 0.2 HBAR or 0.01 USDC. `npm test` is hermetic — a local mock 402 service, throwaway keys, non-loopback sockets blocked — every guard has a test that fails when the guard is broken.
 
 ---
 
@@ -271,6 +276,24 @@ AgentA (smart wallet)                  agentB-server          CDP Facilitator
 - Each settled payment is a `COST` row on the HCS topic, and the tool result carries the HashScan links.
 - Needs `HEDERA_ACCOUNT_ID` + `HEDERA_PRIVATE_KEY` for AgentA (`npm run hedera:accounts` in `../server`). No fallback ids: retired accounts are refused.
 - `npm test` runs the payer against a local mock 402 server with a throwaway key (nothing spent).
+
+### Guarded DeFi (Hedera Testnet only)
+
+AgentA executes real, capped DeFi actions through the deployed `AgentTreasuryGuard` contract
+(`lib/hedera/defi-engine.ts`) — no router call reaches the chain without passing the Guard's
+on-chain checks: a per-tx cap, a daily cap, and a slippage floor computed from the router's own
+live quote in the same transaction (not an oracle). Triggerable from `/admin` (testnet-only,
+for live judging) or once via `scripts/defi-guard-demo.ts`.
+
+Verified live, 2026-12-06:
+
+| Action | Result | Proof |
+|---|---|---|
+| **Allowed** — `swapExactHbarForTokens`, 1 HBAR → ~2.366 USDC | Settled | [HashScan](https://hashscan.io/testnet/transaction/0xc7097bee8c24f98f50457718a64e8d6bbdb31113f9f9105df4ca8d6bbaae84d7) · HCS seq 11 |
+| **Blocked** — `evaluateAndRecordAction`, 11 HBAR (1 over the 10 HBAR cap) | `EXCEEDS_MAX_TX_CAP`, no funds moved | [HashScan](https://hashscan.io/testnet/transaction/0x0f9bb0073df84a0825a07105378660de9c8016787030decaca65ca9e128d0b12) · HCS seq 12 |
+
+Both rows render on `/ledger`'s DeFi Decision Feed. Re-running the demo spends real testnet
+HBAR from the Guard's balance — don't repeat it outside an actual demo.
 
 ## LLMOps
 

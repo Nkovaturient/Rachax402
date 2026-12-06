@@ -11,6 +11,12 @@ Paid rails, quoted side by side on every endpoint:
 
 If Blocky402 does not advertise `hedera:testnet` at boot, that process drops the Hedera rail and keeps serving Base; `/health` reports which rails are live and the facilitator's fee-payer. AgentA pays this rail from chat (`../onchain-agent`: payee allowlist plus HBAR caps); `npm run x402:hedera` proves it without the agent.
 
+The HCS audit topic created here now carries more than payment `COST` rows: AgentA's guarded
+DeFi actions (`antiphon/onchain-agent`'s `AgentTreasuryGuard` swaps and blocked attempts) and
+its `/hire` revenue are written to the same topic, so one topic is the full income + spend +
+DeFi decision trail for the "Most Profitable Agent" and "Smartest DeFi Agent" Hedera tracks —
+see the [root README](../../README.md) for the verified transactions.
+
 Hedera setup (one time, testnet; run from `antiphon/server`):
 
 - `npm run hedera:accounts` — creates AgentA (operator), AgentB, Pinata and the Guard admin, funded from `HEDERA_ACCOUNT_ID`. Keys are written only to `.env.hedera.generated` (gitignored, mode 600); copy them into `.env`, then delete the file. `-- --roles guardAdmin` adds only the Guard admin: the deployer and owner of the contracts, whose key goes in `contracts/rachax402/.env` only, never here or on Vercel.
