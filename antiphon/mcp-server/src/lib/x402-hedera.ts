@@ -4,7 +4,8 @@
  * Ported from AgentA (antiphon/onchain-agent/lib/agent/x402-hedera.ts). An MCP tool takes its URL
  * from an LLM, so before anything is signed the rail enforces:
  *   - native HBAR only (HTS USDC settlement is unproven, so it is never selected),
- *   - a payee allowlist (AGENT_B_HEDERA_ACCOUNT_ID + PINATA_HEDERA_ACCOUNT_ID, or HEDERA_X402_ALLOWED_PAYEES),
+ *   - a payee allowlist (AGENT_A_HEDERA_ACCOUNT_ID + AGENT_B_HEDERA_ACCOUNT_ID + PINATA_HEDERA_ACCOUNT_ID,
+ *     or HEDERA_X402_ALLOWED_PAYEES),
  *   - a per-payment cap (HEDERA_X402_MAX_HBAR),
  *   - a per-run budget (HEDERA_X402_TURN_BUDGET_HBAR): the whole server process is one run.
  *
@@ -93,7 +94,9 @@ function hbarFromEnv(env: Env, name: string, fallback: number): bigint {
 
 function payeesFromEnv(env: Env): string[] {
   const explicit = env.HEDERA_X402_ALLOWED_PAYEES?.trim();
-  const raw = explicit ? explicit.split(",") : [env.AGENT_B_HEDERA_ACCOUNT_ID ?? "", env.PINATA_HEDERA_ACCOUNT_ID ?? ""];
+  const raw = explicit
+    ? explicit.split(",")
+    : [env.AGENT_A_HEDERA_ACCOUNT_ID ?? "", env.AGENT_B_HEDERA_ACCOUNT_ID ?? "", env.PINATA_HEDERA_ACCOUNT_ID ?? ""];
   return raw.map(normalizeAccountId).filter(Boolean);
 }
 
@@ -125,7 +128,7 @@ export function loadHederaConfig(env: Env): HederaSetup {
   if (badPayee) return invalid(`payee "${badPayee}" is not a Hedera account id (expected 0.0.N).`);
   if (payees.length === 0) {
     return invalid(
-      "no payee is allowed. Set AGENT_B_HEDERA_ACCOUNT_ID and PINATA_HEDERA_ACCOUNT_ID (or HEDERA_X402_ALLOWED_PAYEES) so the server knows whom it may pay.",
+      "no payee is allowed. Set AGENT_A_HEDERA_ACCOUNT_ID, AGENT_B_HEDERA_ACCOUNT_ID and PINATA_HEDERA_ACCOUNT_ID (or HEDERA_X402_ALLOWED_PAYEES) so the server knows whom it may pay.",
     );
   }
 
