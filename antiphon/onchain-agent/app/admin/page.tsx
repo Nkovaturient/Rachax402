@@ -63,8 +63,18 @@ interface GuardStatus {
   usdcAllowed: boolean;
 }
 
+interface OracleCheck {
+  mode: "mainnet" | "testnet";
+  aligned: boolean;
+  summary: string;
+}
+
+type SwapAttempt =
+  | { executed: true; txHash: string; hashScanUrl: string; oracleCheck: OracleCheck }
+  | { executed: false; reason: string; oracleCheck: OracleCheck };
+
 interface DefiDemoResult {
-  allowed: { txHash: string; hashScanUrl: string };
+  allowed: SwapAttempt;
   blocked: { txHash: string; hashScanUrl: string; reason: string };
 }
 
@@ -391,14 +401,21 @@ export default function AdminPage() {
         )}
         {demoError && <p className="mb-3 text-[12px] text-red-300">{demoError}</p>}
         {demoResult && (
-          <div className="space-y-1.5 font-mono text-[11px]">
-            <p className="text-[#7ee2b8]">
-              Swap settled:{" "}
-              <a href={demoResult.allowed.hashScanUrl} target="_blank" rel="noreferrer" className="underline">
-                HashScan ↗
-              </a>
+          <div className="space-y-1.5 text-[11px]">
+            <p className={`font-mono ${demoResult.allowed.oracleCheck.aligned ? "text-[#7ee2b8]" : "text-[#f2a65a]"}`}>
+              {demoResult.allowed.oracleCheck.summary}
             </p>
-            <p className="text-[#f2a65a]">
+            {demoResult.allowed.executed ? (
+              <p className="font-mono text-[#7ee2b8]">
+                Swap settled:{" "}
+                <a href={demoResult.allowed.hashScanUrl} target="_blank" rel="noreferrer" className="underline">
+                  HashScan ↗
+                </a>
+              </p>
+            ) : (
+              <p className="font-mono text-[#f2a65a]">Swap skipped — no HBAR moved (see oracle check above).</p>
+            )}
+            <p className="font-mono text-[#f2a65a]">
               Block refused ({demoResult.blocked.reason}):{" "}
               <a href={demoResult.blocked.hashScanUrl} target="_blank" rel="noreferrer" className="underline">
                 HashScan ↗
@@ -407,9 +424,10 @@ export default function AdminPage() {
           </div>
         )}
         <p className="mt-2 max-w-[68ch] text-[11px] leading-relaxed text-muted">
-          The 1 HBAR swap proves a trade inside the cap settles. The block shows an over-cap trade
-          is refused and no HBAR moves. Both run so the guard is seen allowing and stopping. Each
-          is on the{" "}
+          Before swapping, the agent checks the pool&apos;s quote against the Hedera Mirror Node
+          rate (cross-checked with CoinGecko) — an out-of-line quote skips the trade instead of
+          running it. The 1 HBAR swap then proves a trade inside the cap settles; the second call
+          shows an over-cap trade is refused and no HBAR moves. Each decision is on the{" "}
           <a href="/ledger" className="underline">
             ledger
           </a>

@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build --webpack",
+    "build": "prisma generate && node scripts/patch-cdp-jose.mjs && next build --webpack",
     "start": "next start",
     "lint": "next lint",
-    "postinstall": "prisma generate",
+    "postinstall": "prisma generate && node scripts/patch-cdp-jose.mjs",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
     "test": "npx tsx --test \"lib/**/*.test.ts\"",

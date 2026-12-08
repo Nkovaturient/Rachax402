@@ -39,12 +39,17 @@ async function main() {
     return;
   }
 
-  console.log("\nExecuting 1 HBAR guarded swap, then one over-cap blocked action...\n");
+  console.log("\nAttempting a 1 HBAR guarded swap (oracle-checked first), then one over-cap blocked action...\n");
   const result = await runGuardedDefiDemo({ hbarIn: 1, network: "testnet" });
 
-  console.log("Allowed swap:");
-  console.log(`  tx: ${result.allowed.txHash}`);
-  console.log(`  HashScan: ${result.allowed.hashScanUrl}`);
+  console.log(`Oracle check: ${result.allowed.oracleCheck.summary}`);
+  if (result.allowed.executed) {
+    console.log("Swap executed:");
+    console.log(`  tx: ${result.allowed.txHash}`);
+    console.log(`  HashScan: ${result.allowed.hashScanUrl}`);
+  } else {
+    console.log("Swap SKIPPED (oracle check failed) — no funds moved.");
+  }
   console.log(`  decision id: ${result.allowed.decision.id} (HCS seq ${result.allowed.decision.hcsSequenceNumber})`);
 
   console.log("\nBlocked action:");

@@ -213,30 +213,41 @@ export default async function LedgerPage({
                 </tr>
               </thead>
               <tbody>
-                {decisions.map((d) => (
-                  <tr key={d.id} className="border-t border-white/[0.05] transition-colors hover:bg-white/[0.02]">
-                    <td className={`${TD} font-mono`}>{d.actionType}</td>
-                    <td className={`${TD} ${d.guardAllowed ? "text-[#7ee2b8]" : "text-red-300"}`}>
-                      {d.guardAllowed ? "Allowed" : "Blocked"}
-                    </td>
-                    <td className={TD}>{d.reasoning.slice(0, 80)}</td>
-                    <td className={TD}>{timestamp(d.createdAt)}</td>
-                    <td className={`${TD} pr-0`}>
-                      {d.txHash ? (
-                        <a
-                          href={d.hashScanUrl ?? undefined}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-[#7ee2b8] underline underline-offset-2"
-                        >
-                          HashScan ↗
-                        </a>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {decisions.map((d) => {
+                  // HOLD = the agent itself skipped a trade before acting (oracle check); GUARD_TEST/SWAP
+                  // rejections come from the on-chain Guard. Both are "not executed", but for a different
+                  // reason, so the label and color say which.
+                  const label = d.guardAllowed ? "Allowed" : d.actionType === "HOLD" ? "Skipped" : "Blocked";
+                  const toneClass = d.guardAllowed
+                    ? "text-[#7ee2b8]"
+                    : d.actionType === "HOLD"
+                      ? "text-[#f2a65a]"
+                      : "text-red-300";
+                  return (
+                    <tr key={d.id} className="border-t border-white/[0.05] transition-colors hover:bg-white/[0.02]">
+                      <td className={`${TD} font-mono`}>{d.actionType}</td>
+                      <td className={`${TD} ${toneClass}`}>{label}</td>
+                      <td className={TD} title={d.reasoning}>
+                        {d.reasoning.length > 140 ? `${d.reasoning.slice(0, 140)}…` : d.reasoning}
+                      </td>
+                      <td className={TD}>{timestamp(d.createdAt)}</td>
+                      <td className={`${TD} pr-0`}>
+                        {d.txHash ? (
+                          <a
+                            href={d.hashScanUrl ?? undefined}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[#7ee2b8] underline underline-offset-2"
+                          >
+                            HashScan ↗
+                          </a>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

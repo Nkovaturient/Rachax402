@@ -61,7 +61,22 @@ const nextConfig = {
     "mammoth",
     "pdf-parse",
     "pdfjs-dist",
+    // pdfjs polyfills Path2D / ImageData / DOMMatrix from this native addon.
+    // Keep it external so webpack does not try to parse the .node binary.
+    "@napi-rs/canvas",
+    "@napi-rs/canvas-linux-x64-gnu",
+    "@napi-rs/canvas-linux-x64-musl",
   ],
+
+  // pdfjs require()s the platform package by name. NFT does not follow that,
+  // so the Vercel function otherwise logs the canvas + polyfill warnings.
+  outputFileTracingIncludes: {
+    "/api/agent": [
+      "./node_modules/@napi-rs/canvas/**/*",
+      "./node_modules/@napi-rs/canvas-linux-x64-gnu/**/*",
+      "./node_modules/@napi-rs/canvas-linux-x64-musl/**/*",
+    ],
+  },
 };
 
 export default withSentryConfig(nextConfig, {
