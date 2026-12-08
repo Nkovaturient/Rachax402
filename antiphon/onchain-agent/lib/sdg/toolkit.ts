@@ -72,7 +72,7 @@ Purpose: Find up-to-date evidence, reports, and data for open-ended questions. U
 When NOT to use: When the user asks for a specific indicator value from a known catalog — use lookup_official_indicator first, then search_verified_evidence to fill gaps.
 
 Input fields:
-- query (required): search query string, preferably with year and location context
+- query (required): topic and place. Do not add site: filters, emails, or calendar dates; the server applies source domains and years.
 
 Failure mapping:
 - not_found → no results for query; suggest different terms or lookup_official_indicator

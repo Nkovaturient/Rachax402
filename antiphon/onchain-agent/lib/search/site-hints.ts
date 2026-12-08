@@ -1,4 +1,4 @@
-/** Map common SDG data-source labels to preferred site: domains for query boosting. */
+/** Map common SDG data-source labels to domains for Tavily include_domains. */
 const SOURCE_DOMAINS: Record<string, string> = {
   "world bank": "worldbank.org",
   fao: "fao.org",
@@ -33,22 +33,19 @@ const SOURCE_DOMAINS: Record<string, string> = {
   sigi: "oecd.org",
 };
 
+const SOURCE_KEYS = Object.entries(SOURCE_DOMAINS).sort((a, b) => b[0].length - a[0].length);
+
 export function domainsFromDataSources(dataSources: string[]): string[] {
   const seen = new Set<string>();
   for (const src of dataSources) {
     const lower = src.toLowerCase();
-    for (const [key, domain] of Object.entries(SOURCE_DOMAINS)) {
-      if (lower.includes(key) && !seen.has(domain)) {
-        seen.add(domain);
-      }
+    const matched: string[] = [];
+    for (const [key, domain] of SOURCE_KEYS) {
+      if (!lower.includes(key) || seen.has(domain)) continue;
+      if (matched.some((longer) => longer.includes(key))) continue;
+      matched.push(key);
+      seen.add(domain);
     }
   }
-  return [...seen].slice(0, 2);
-}
-
-export function boostQuery(query: string, dataSources: string[]): string {
-  if (/\bsite:/i.test(query)) return query;
-  const domains = domainsFromDataSources(dataSources);
-  if (domains.length === 0) return query;
-  return `${query} (${domains.map((d) => `site:${d}`).join(" OR ")})`;
+  return [...seen].slice(0, 4);
 }

@@ -1,7 +1,7 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { getSdgAgent } from "@/lib/data/registry";
-import { boostQuery } from "@/lib/search/site-hints";
+import { domainsFromDataSources } from "@/lib/search/site-hints";
 import { searchTavily } from "@/lib/search/tavily";
 import { getPendingFile } from "../file-context";
 import { errorResult, type ErrorCategory, type SdgToolResult } from "@/lib/sdg/tool-errors";
@@ -44,9 +44,9 @@ export function getSdgToolkitTools(options?: {
     execute: async ({ country_iso, indicator_key, year_range }): Promise<SdgToolResult> => {
       const yearHint = year_range ? ` ${year_range}` : "";
       const query = `${indicator_key.replace(/_/g, " ")} ${country_iso.toUpperCase()} statistics${yearHint}`;
-
-      const boosted = boostQuery(query, dataSources);
-      const result: WebSearchPayload = await searchTavily(boosted);
+      const result: WebSearchPayload = await searchTavily(query, {
+        includeDomains: domainsFromDataSources(dataSources),
+      });
 
       if (!result.ok || result.results.length === 0) {
         return {
@@ -73,7 +73,9 @@ export function getSdgToolkitTools(options?: {
   tools.search_verified_evidence = tool({
     description: TOOL_DESCRIPTIONS.search_verified_evidence,
     inputSchema: z.object({
-      query: z.string().describe("Search query for current data or reports"),
+      query: z
+        .string()
+        .describe("Topic and place. Do not add site: filters, emails, or calendar dates."),
     }),
     execute: async ({ query }): Promise<SdgToolResult<WebSearchPayload>> => {
       const budget = options?.budget;
@@ -88,23 +90,18 @@ export function getSdgToolkitTools(options?: {
         }
       }
 
-      const boosted = boostQuery(query, dataSources);
-      const result: WebSearchPayload = await searchTavily(boosted);
+      const result: WebSearchPayload = await searchTavily(query, {
+        includeDomains: domainsFromDataSources(dataSources),
+      });
 
       if (!result.ok) {
         const message = result.error ?? "Search provider returned an error.";
         const blocked = /pii|query blocked/i.test(message);
-        if (blocked && boosted !== query) {
-          const plain = await searchTavily(query);
-          if (plain.ok && plain.results.length > 0) {
-            return { ok: true, data: plain };
-          }
-        }
         return {
           ok: false,
-          error_category: blocked ? "validation" : "system_error",
+          error_category: "system_error",
           error: blocked
-            ? `Search provider rejected the query (${message}). Rephrase once without site: filters or personal data.`
+            ? "Search provider blocked the query. Do not search again this turn; use lookup results or ask for a CSV."
             : message,
         };
       }

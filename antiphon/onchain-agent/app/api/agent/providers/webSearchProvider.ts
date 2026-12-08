@@ -1,7 +1,7 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { getSdgAgent } from "@/lib/data/registry";
-import { boostQuery } from "@/lib/search/site-hints";
+import { domainsFromDataSources } from "@/lib/search/site-hints";
 import { searchTavily } from "@/lib/search/tavily";
 import type { WebSearchPayload } from "@/lib/search/types";
 
@@ -40,8 +40,9 @@ export function getWebSearchTool(options?: {
           }
         }
 
-        const boosted = dataSources.length > 0 ? boostQuery(query, dataSources) : query;
-        return searchTavily(boosted);
+        return searchTavily(query, {
+          includeDomains: domainsFromDataSources(dataSources),
+        });
       },
     }),
   };
