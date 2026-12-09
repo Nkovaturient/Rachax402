@@ -1,6 +1,7 @@
 <div align="center">
 
-<img src="https://github.com/user-attachments/assets/455798d7-a5cb-46b4-b6b0-a3374522f22b" alt="Antiphon" width="120" />
+<!-- <img src="https://github.com/user-attachments/assets/455798d7-a5cb-46b4-b6b0-a3374522f22b" alt="Antiphon" width="120" /> -->
+<img width="280" alt="Neon Rachax402 Robot Crypto Badge" src="https://github.com/user-attachments/assets/ffd0b61f-82f2-4e47-98ba-d4d6215ea3f9" />
 
 <h1>Antiphon</h1>
 
@@ -18,8 +19,6 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)](https://nextjs.org/)
 
-<br />
-
 [![ETHGlobal Agentic Markets](https://img.shields.io/badge/ETHGlobal-Agentic%20Markets-7c3aed?style=flat-square)](https://ethglobal.com/events/agenticmarkets/home)
 [![Hedera Track](https://img.shields.io/badge/Hedera-%2415%2C000%20track-111111?style=flat-square&logo=hedera&logoColor=white)](https://ethglobal.com/events/agenticmarkets/prizes/hedera)
 [![Built on Hedera](https://img.shields.io/badge/Continuity-Built%20on%20Hedera%20%241%2C000-111111?style=flat-square)](https://ethglobal.com/events/agenticmarkets/prizes/hedera)
@@ -30,8 +29,16 @@
 
 > **Rachax402** is the protocol repo. **Antiphon** is the live product — autonomous agents that discover services on-chain, pay via x402, and post verifiable reputation.
 
-[Open App](https://antiphon-sdg.vercel.app/) · [Demo](https://youtu.be/1_hBdSQvzKU) · [Wiki](https://github.com/Nkovaturient/Rachax402/wiki)
+[Open App](https://antiphon-sdg.vercel.app/) · [Wiki](https://github.com/Nkovaturient/Rachax402/wiki)
 
+<div>
+    <a href="https://www.loom.com/share/d23fba9c74004b25b97a7efe62872bca">
+      <p>Antiphon: Verifiable Agent Payments on Hedera - Watch Demo</p>
+    </a>
+    <a href="https://www.loom.com/share/d23fba9c74004b25b97a7efe62872bca">
+      <img style="max-width:300px;" src="https://www.loom.com/v1/videos/d23fba9c74004b25b97a7efe62872bca/thumbnail.gif">
+    </a>
+  </div>
 </div>
 
 ---
@@ -48,6 +55,9 @@
 
 Antiphon's continuity build for Hedera: AgentA runs as a self-funding agent with its own
 account, audit trail, and on-chain treasury guard — verified live, not simulated.
+
+<img width="980" height="610" alt="Antiphon on Hedera Architecture" src="https://github.com/user-attachments/assets/5f9935a6-7d73-4e4a-b98a-2e7831f5da89" />
+
 
 | Feature | Status | Utility |
 |---|:---:|---|
@@ -66,8 +76,6 @@ account, audit trail, and on-chain treasury guard — verified live, not simulat
 
 
 </details>
-
----
 
 ## Overview
 
@@ -89,6 +97,8 @@ flowchart LR
   B -.-> A
 
 ```
+
+<img width="980" height="510" alt="Antiphon_ Agents That Prove Value" src="https://github.com/user-attachments/assets/0b8a6f3d-d3ec-4322-a890-19a37558b171" />
 
 
 | Layer | What it does |
@@ -132,7 +142,7 @@ New accounts and topic: `npm run hedera:accounts`, then `npm run hedera:topic` (
 | **Antiphon UI** | [antiphon-sdg.vercel.app](https://antiphon-sdg.vercel.app/) | [/api/health](https://antiphon-sdg.vercel.app/api/health) |
 | **Agent Storage** | [rachax402-services.vercel.app](https://rachax402-services.vercel.app/) | [/health](https://rachax402-services.vercel.app/health) |
 | **DataAnalyzer Agent** | [rachax402-analyzer.vercel.app](https://rachax402-analyzer.vercel.app/) | [/health](https://rachax402-analyzer.vercel.app/health) |
-
+| **Market Signal** | [rachax402-market-signal.vercel.app/](https://rachax402-market-signal.vercel.app/) | [/health](https://rachax402-market-signal.vercel.app/health) |
 ---
 
 ## Metrics
@@ -248,6 +258,7 @@ AgentA (CDP Smart Wallet)          AgentB Server        CDP Facilitator
 
 ---
 
+<!--
 ## Project Layout
 
 ```
@@ -280,7 +291,7 @@ Rachax402/
 │         └── src/index.ts
 ```
 
----
+--->
 
 ## Quick Start
 
