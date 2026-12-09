@@ -18,7 +18,7 @@ export default function GlobalError({
     <html lang="en">
       <body className="flex min-h-screen items-center justify-center bg-[#0a0908] p-6 text-[#e9e4d9]">
         <div className="max-w-md space-y-4 text-center">
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#756f65]">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#756f65]">
             Antiphon
           </p>
           <h1 className="font-display text-2xl font-medium text-[#f6f1e6]">Something went wrong</h1>

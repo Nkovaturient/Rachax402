@@ -12,38 +12,56 @@ import { ArenaKpiRow } from "./arena/ArenaKpiRow";
 import { ArenaCenterHero } from "./arena/ArenaCenterHero";
 import { ArenaSystemsColumn } from "./arena/ArenaSystemsColumn";
 import { ArenaToolsColumn } from "./arena/ArenaToolsColumn";
+import { Reveal } from "@/app/components/ui/Reveal";
 
 type Mode = "dashboard" | "workspace";
 
 function ArenaNavButtons({
   mode,
   onOverview,
+  onWorkspace,
 }: {
   mode: Mode;
   onOverview: () => void;
+  onWorkspace: () => void;
 }) {
   return (
-    <nav className="mb-5 flex w-full shrink-0 items-center justify-between gap-3" aria-label="Arena navigation">
+    <nav
+      className="mb-5 flex w-full shrink-0 items-center justify-between gap-3"
+      aria-label="Arena navigation"
+    >
       <Link href="/marketplace" className="btn btn-ghost btn-sm">
         <span aria-hidden>←</span>
         Marketplace
       </Link>
 
-      {mode === "workspace" ? (
-        <button type="button" onClick={onOverview} className="btn btn-ghost btn-sm">
+      <div className="segmented" role="group" aria-label="Arena view">
+        <button
+          type="button"
+          onClick={onOverview}
+          data-active={mode === "dashboard"}
+          aria-pressed={mode === "dashboard"}
+          className="segmented-item"
+        >
           Overview
-          <span aria-hidden>→</span>
         </button>
-      ) : (
-        <span className="w-px" aria-hidden />
-      )}
+        <button
+          type="button"
+          onClick={onWorkspace}
+          data-active={mode === "workspace"}
+          aria-pressed={mode === "workspace"}
+          className="segmented-item"
+        >
+          Workspace
+        </button>
+      </div>
     </nav>
   );
 }
 
 function WorkspaceCompactHeader({ agent }: { agent: SDGAgent }) {
   return (
-    <div className="mb-3 shrink-0 border-b border-white/[0.08] pb-3">
+    <div className="mb-3 shrink-0 border-b border-[color:var(--rule)] pb-3">
       <p className="label-caps mb-1">SDG {String(agent.number).padStart(2, "0")}</p>
       <h1 className="font-display text-[17px] font-medium tracking-tight text-primary">
         {agent.name}
@@ -87,7 +105,7 @@ export function AgentArenaWorkspace({ agent }: { agent: SDGAgent }) {
     <div
       className={`mx-auto flex w-full flex-col ${
         isWorkspace
-          ? "h-[calc(100vh-4rem)] max-w-[min(1400px,96vw)] px-4 py-4 sm:px-6"
+          ? "h-[calc(100dvh-4rem)] max-w-[min(1400px,96vw)] px-4 py-4 sm:px-6"
           : "max-w-6xl px-4 py-10 sm:px-6"
       }`}
       style={{ ["--agent-accent" as string]: agent.accentColor }}
@@ -98,26 +116,36 @@ export function AgentArenaWorkspace({ agent }: { agent: SDGAgent }) {
         <ArenaHeaderBand agent={agent} />
       )}
 
-      <ArenaNavButtons mode={mode} onOverview={() => setMode("dashboard")} />
+      <ArenaNavButtons
+        mode={mode}
+        onOverview={() => setMode("dashboard")}
+        onWorkspace={() => {
+          if (mode !== "workspace") openWorkspace();
+        }}
+      />
 
       {mode === "dashboard" ? (
         <>
-          <ArenaKpiRow agent={agent} />
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <ArenaSystemsColumn agent={agent} />
-            <div className="lg:col-span-6">
-              <ArenaCenterHero agent={agent} />
+          <Reveal>
+            <ArenaKpiRow agent={agent} />
+          </Reveal>
+          <Reveal delay={70}>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <ArenaSystemsColumn agent={agent} />
+              <div className="lg:col-span-6">
+                <ArenaCenterHero agent={agent} />
+              </div>
+              <ArenaToolsColumn agent={agent} />
             </div>
-            <ArenaToolsColumn agent={agent} />
-          </div>
-          <div className="mt-10 flex flex-col items-center gap-3">
+          </Reveal>
+          <Reveal delay={130} className="mt-10 flex flex-col items-center gap-3">
             <button type="button" onClick={openWorkspace} className="btn btn-primary w-full sm:w-auto">
               Start a research run
             </button>
             <p className="max-w-lg text-center text-[11px] leading-relaxed text-muted">
               Data sources: {agent.dataSources.join(" · ")}
             </p>
-          </div>
+          </Reveal>
         </>
       ) : (
         <ArenaWorkspacePane agent={agent} authed={authed} loginHref={loginHref} />

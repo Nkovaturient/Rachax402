@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Select } from "@/app/components/ui/Select";
 import {
   DEMO_NETWORK_IDS,
   NETWORK_CHANGE_EVENT,
@@ -58,34 +59,27 @@ export function NetworkSwitch() {
   }, []);
 
   return (
-    <label className="inline-flex h-8 items-center gap-2 rounded-full border border-white/12 bg-white/[0.03] pl-2.5 pr-1 transition-colors hover:border-white/20">
-      <span className="sr-only">Network</span>
-      <span
-        aria-hidden
-        className="h-1.5 w-1.5 shrink-0 rounded-full"
-        style={{ backgroundColor: NETWORK_DOT[network] }}
-      />
-      <select
-        aria-label="Network"
-        value={network}
-        onChange={(event) => {
-          const next = event.target.value as DemoNetworkId;
-          if (!isDemoNetworkSelectable(next)) return;
-          writeNetworkCookie(next);
-          setNetwork(next);
-        }}
-        className="select h-full max-w-[9.5rem] cursor-pointer self-stretch border-0 bg-transparent py-0 pr-6 font-mono text-[11px] leading-none tracking-[0.02em] text-secondary outline-none focus:text-primary"
-      >
-        {DEMO_NETWORK_IDS.map((id) => {
-          const disabled = !isDemoNetworkSelectable(id);
-          return (
-            <option key={id} value={id} disabled={disabled} className="bg-[#121110] text-[#f6f1e6]">
-              {networkLabel(id)}
-              {disabled ? " (not configured)" : ""}
-            </option>
-          );
-        })}
-      </select>
-    </label>
+    <Select
+      label="Network"
+      size="sm"
+      value={network}
+      onChange={(next) => {
+        const id = next as DemoNetworkId;
+        if (!isDemoNetworkSelectable(id)) return;
+        writeNetworkCookie(id);
+        setNetwork(id);
+      }}
+      options={DEMO_NETWORK_IDS.map((id) => {
+        const selectable = isDemoNetworkSelectable(id);
+        return {
+          value: id,
+          label: networkLabel(id),
+          dot: NETWORK_DOT[id],
+          disabled: !selectable,
+          hint: selectable ? undefined : "not configured",
+        };
+      })}
+      className="w-[9.75rem]"
+    />
   );
 }

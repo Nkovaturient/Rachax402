@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Eyebrow } from "@/app/components/ui/Eyebrow";
+import { Kpi } from "@/app/components/ui/Kpi";
+import { SpotlightText } from "@/app/components/motion/SpotlightText";
 
 interface SlugStats {
   runs: number;
@@ -79,12 +82,7 @@ interface DefiDemoResult {
 }
 
 function KpiCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex min-w-[118px] flex-1 flex-col gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.025] px-3.5 py-3">
-      <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted">{label}</p>
-      <p className="num text-[18px] font-medium leading-none text-primary">{value}</p>
-    </div>
-  );
+  return <Kpi label={label} value={value} />;
 }
 
 function pct(n: number | null) {
@@ -109,13 +107,13 @@ function SectionHeading({ title, meta }: { title: string; meta?: string }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-3">
       <h2 className="label-caps">{title}</h2>
-      {meta && <span className="font-mono text-[10px] text-muted">{meta}</span>}
+      {meta && <span className="font-mono text-[11px] text-muted">{meta}</span>}
     </div>
   );
 }
 
-const TH = "py-2 pr-4 text-left font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted";
-const TD = "py-2 pr-4 text-[11.5px] text-secondary";
+const TH = "py-2.5 pr-4 text-left font-mono text-[11px] uppercase tracking-[0.1em] text-muted";
+const TD = "py-2.5 pr-4 text-[12px] text-secondary";
 
 export default function AdminPage() {
   const [data, setData] = useState<MetricsResponse | null>(null);
@@ -200,7 +198,7 @@ export default function AdminPage() {
     }
   }
 
-  if (error) return <p className="p-10 text-[13px] text-red-300">{error}</p>;
+  if (error) return <p className="p-10 text-[13px] text-[color:var(--danger-fg)]">{error}</p>;
   if (!data)
     return <p className="p-10 text-[13px] text-muted">Loading ops metrics…</p>;
 
@@ -216,10 +214,10 @@ export default function AdminPage() {
 
   return (
     <main className="shell space-y-12 py-12">
-      <header className="flex flex-col gap-4 border-b border-white/[0.08] pb-8 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-4 border-b border-[color:var(--rule)] pb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="label-caps mb-3">Operations</p>
-          <h1 className="type-h2 text-primary">Antiphon ops</h1>
+          <Eyebrow className="mb-3">Operations</Eyebrow>
+          <SpotlightText as="h1" className="type-h2 text-primary" lines={["Antiphon ops"]} />
           <p className="mt-3 font-mono text-[11px] text-muted">
             Last 7 days · since {new Date(data.since).toLocaleDateString()}
           </p>
@@ -257,10 +255,10 @@ export default function AdminPage() {
         {sdgSlugs.length === 0 ? (
           <p className="text-[12px] text-muted">No SDG runs in window.</p>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
-            <table className="w-full border-collapse">
+          <div className="resp-table-wrap overflow-x-auto rounded-xl border border-[color:var(--rule)]">
+            <table className="resp-table w-full border-collapse">
               <thead>
-                <tr className="border-b border-white/[0.08] bg-white/[0.02]">
+                <tr className="border-b border-[color:var(--rule)] bg-[color:var(--panel)]">
                   <th className={TH}>Agent</th>
                   <th className={`${TH} text-right`}>Runs</th>
                   <th className={`${TH} text-right`}>Err%</th>
@@ -276,17 +274,29 @@ export default function AdminPage() {
                   return (
                     <tr
                       key={slug}
-                      className="border-t border-white/[0.05] transition-colors hover:bg-white/[0.02]"
+                      className="border-t border-[color:var(--rule-faint)] transition-colors hover:bg-[color:var(--panel)]"
                     >
-                      <td className={`${TD} font-mono text-[#b39dfa]`}>{slug}</td>
-                      <td className={`${TD} text-right`}>{s.runs}</td>
-                      <td className={`${TD} text-right`}>{pct(s.errorRate)}</td>
-                      <td className={`${TD} text-right`}>{ms(s.p95DurationMs)}</td>
-                      <td className={`${TD} text-right`}>{pct(s.briefCompleteRate)}</td>
-                      <td className={`${TD} text-right`}>
+                      <td data-label="Agent" className={`${TD} font-mono text-[color:var(--color-erc8004)]`}>
+                        {slug}
+                      </td>
+                      <td data-label="Runs" className={`${TD} text-right`}>
+                        {s.runs}
+                      </td>
+                      <td data-label="Err%" className={`${TD} text-right`}>
+                        {pct(s.errorRate)}
+                      </td>
+                      <td data-label="p95" className={`${TD} text-right`}>
+                        {ms(s.p95DurationMs)}
+                      </td>
+                      <td data-label="Brief%" className={`${TD} text-right`}>
+                        {pct(s.briefCompleteRate)}
+                      </td>
+                      <td data-label="Citations" className={`${TD} text-right`}>
                         {s.citationAvg !== null ? s.citationAvg.toFixed(1) : "—"}
                       </td>
-                      <td className={`${TD} pr-0 text-right`}>{pct(s.escalationRate)}</td>
+                      <td data-label="Escalated%" className={`${TD} pr-0 text-right`}>
+                        {pct(s.escalationRate)}
+                      </td>
                     </tr>
                   );
                 })}
@@ -299,10 +309,10 @@ export default function AdminPage() {
       <section>
         <SectionHeading title="Recent sessions · unified tracing" />
         {sessions && sessions.sessions.length > 0 ? (
-          <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
-            <table className="w-full border-collapse">
+          <div className="resp-table-wrap overflow-x-auto rounded-xl border border-[color:var(--rule)]">
+            <table className="resp-table w-full border-collapse">
               <thead>
-                <tr className="border-b border-white/[0.08] bg-white/[0.02]">
+                <tr className="border-b border-[color:var(--rule)] bg-[color:var(--panel)]">
                   <th className={TH}>Agent</th>
                   <th className={TH}>Time</th>
                   <th className={`${TH} text-right`}>Duration</th>
@@ -315,10 +325,12 @@ export default function AdminPage() {
                 {sessions.sessions.map((s) => (
                   <tr
                     key={s.id}
-                    className="border-t border-white/[0.05] transition-colors hover:bg-white/[0.02]"
+                    className="border-t border-[color:var(--rule-faint)] transition-colors hover:bg-[color:var(--panel)]"
                   >
-                    <td className={`${TD} font-mono text-[#b39dfa]`}>{s.agentSlug}</td>
-                    <td className={TD}>
+                    <td data-label="Agent" className={`${TD} font-mono text-[color:var(--color-erc8004)]`}>
+                      {s.agentSlug}
+                    </td>
+                    <td data-label="Time" className={TD}>
                       {new Date(s.createdAt).toLocaleString("en-US", {
                         month: "short",
                         day: "numeric",
@@ -326,15 +338,19 @@ export default function AdminPage() {
                         minute: "2-digit",
                       })}
                     </td>
-                    <td className={`${TD} text-right`}>{ms(s.metrics.totalDurationMs)}</td>
-                    <td className={`${TD} text-right`}>{s.metrics.toolCallCount}</td>
-                    <td className={TD}>
+                    <td data-label="Duration" className={`${TD} text-right`}>
+                      {ms(s.metrics.totalDurationMs)}
+                    </td>
+                    <td data-label="Tools" className={`${TD} text-right`}>
+                      {s.metrics.toolCallCount}
+                    </td>
+                    <td data-label="Sentry" className={TD}>
                       {s.sentryTraceId ? (
                         <a
                           href={`${sentryUrl}/performance/trace/${s.sentryTraceId}/`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[#7ee2b8] underline underline-offset-2"
+                          className="text-[color:var(--success-fg)] underline underline-offset-2"
                         >
                           Trace ↗
                         </a>
@@ -342,7 +358,7 @@ export default function AdminPage() {
                         <span className="text-muted">—</span>
                       )}
                     </td>
-                    <td className={`${TD} pr-0`}>
+                    <td data-label="Entire" className={`${TD} pr-0`}>
                       {s.entireOriginUrl || s.entireCheckpointId ? (
                         <a
                           href={
@@ -351,7 +367,7 @@ export default function AdminPage() {
                           }
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[#b39dfa] underline underline-offset-2"
+                          className="text-[color:var(--color-erc8004)] underline underline-offset-2"
                         >
                           Session ↗
                         </a>
@@ -382,7 +398,7 @@ export default function AdminPage() {
           </button>
         </div>
         {guardError && (
-          <p className="mb-3 text-[12px] text-red-300">
+          <p className="mb-3 text-[12px] text-[color:var(--danger-fg)]">
             {guardError}{" "}
             <button type="button" onClick={loadGuardStatus} className="underline">
               Retry
@@ -399,23 +415,25 @@ export default function AdminPage() {
             <KpiCard label="Slippage floor" value={`${guardStatus.maxSlippageBps / 100}%`} />
           </div>
         )}
-        {demoError && <p className="mb-3 text-[12px] text-red-300">{demoError}</p>}
+        {demoError && <p className="mb-3 text-[12px] text-[color:var(--danger-fg)]">{demoError}</p>}
         {demoResult && (
-          <div className="space-y-1.5 text-[11px]">
-            <p className={`font-mono ${demoResult.allowed.oracleCheck.aligned ? "text-[#7ee2b8]" : "text-[#f2a65a]"}`}>
+          <div className="space-y-1.5 text-[11.5px]">
+            <p className={`font-mono ${demoResult.allowed.oracleCheck.aligned ? "text-[color:var(--success-fg)]" : "text-[color:var(--warning-fg)]"}`}>
               {demoResult.allowed.oracleCheck.summary}
             </p>
             {demoResult.allowed.executed ? (
-              <p className="font-mono text-[#7ee2b8]">
+              <p className="font-mono text-[color:var(--success-fg)]">
                 Swap settled:{" "}
                 <a href={demoResult.allowed.hashScanUrl} target="_blank" rel="noreferrer" className="underline">
                   HashScan ↗
                 </a>
               </p>
             ) : (
-              <p className="font-mono text-[#f2a65a]">Swap skipped — no HBAR moved (see oracle check above).</p>
+              <p className="font-mono text-[color:var(--warning-fg)]">
+                Swap skipped — no HBAR moved (see oracle check above).
+              </p>
             )}
-            <p className="font-mono text-[#f2a65a]">
+            <p className="font-mono text-[color:var(--warning-fg)]">
               Block refused ({demoResult.blocked.reason}):{" "}
               <a href={demoResult.blocked.hashScanUrl} target="_blank" rel="noreferrer" className="underline">
                 HashScan ↗
@@ -439,15 +457,15 @@ export default function AdminPage() {
         <SectionHeading title="Releases & rollback" />
         <div className="space-y-3">
           {Object.entries(releasesBySlug).map(([slug, rels]) => (
-            <div key={slug} className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
-              <p className="mb-3 font-mono text-[11px] text-[#b39dfa]">{slug}</p>
+            <div key={slug} className="rounded-xl border border-[color:var(--rule)] bg-[color:var(--panel)] p-4">
+              <p className="mb-3 font-mono text-[11.5px] text-[color:var(--color-erc8004)]">{slug}</p>
               <div className="space-y-1.5">
                 {rels.map((r) => (
                   <div
                     key={r.id}
                     className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px]"
                   >
-                    <span className={r.isActive ? "text-[#7ee2b8]" : "text-muted"}>
+                    <span className={r.isActive ? "text-[color:var(--success-fg)]" : "text-muted"}>
                       v{r.version} {r.isActive && "● active"}
                     </span>
                     <span className="text-secondary">{r.modelId}</span>
@@ -457,7 +475,7 @@ export default function AdminPage() {
                         type="button"
                         onClick={() => rollback(slug, r.version)}
                         disabled={rolling !== null}
-                        className="btn btn-ghost btn-sm ml-auto h-7 px-2.5 text-[10px] disabled:opacity-40"
+                        className="btn btn-ghost btn-sm ml-auto h-7 px-2.5 text-[11px] disabled:opacity-40"
                       >
                         {rolling === `${slug}@v${r.version}` ? "…" : "Rollback"}
                       </button>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Outfit, JetBrains_Mono, Inter_Tight } from "next/font/google";
 import { PlatformAtmosphere } from "@/app/components/ui/PlatformAtmosphere";
+import { MotionRoot } from "@/app/components/motion/MotionRoot";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -42,7 +43,9 @@ export default function RootLayout({
     >
       <body className="min-h-screen flex flex-col text-secondary antialiased">
         <PlatformAtmosphere />
-        <div className="platform-content">{children}</div>
+        <MotionRoot>
+          <div className="platform-content">{children}</div>
+        </MotionRoot>
       </body>
     </html>
   );

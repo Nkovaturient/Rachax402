@@ -20,9 +20,9 @@ function RuntimeEventRow({
   accentColor: string;
 }) {
   return (
-    <div className="flex gap-2 rounded-md border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 font-mono text-[10.5px]">
+    <div className="flex gap-2 rounded-md border border-[color:var(--rule)] bg-[color:var(--panel)] px-3 py-2.5 font-mono text-[11px]">
       {event.status === "pending" ? (
-        <span className="shrink-0 animate-pulse text-[#dfff00]/70">⟳</span>
+        <span className="shrink-0 animate-pulse text-[color:var(--color-signal)]">⟳</span>
       ) : (
         <span className="shrink-0" style={{ color: accentColor }}>
           ✓
@@ -59,16 +59,16 @@ export function RuntimeLogPanel({ events, runs, agentSlug, accentColor, onCollap
   }, [events.length, pending, events]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#0e0d0c]">
-      <div className="flex shrink-0 items-center gap-2.5 border-b border-white/[0.07] px-4 py-2.5">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-[color:var(--rule)] bg-[color:var(--surface-canvas)]">
+      <div className="flex shrink-0 items-center gap-2.5 border-b border-[color:var(--rule)] px-4 py-2.5">
         <span className="label-caps">Runtime</span>
         <span
           aria-hidden
           className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full"
           style={{ backgroundColor: accentColor }}
         />
-        <span className="flex-1 truncate font-mono text-[10px] text-muted">{agentSlug}</span>
-        <span className="shrink-0 font-mono text-[10px] text-secondary">
+        <span className="flex-1 truncate font-mono text-[11px] text-muted">{agentSlug}</span>
+        <span className="shrink-0 font-mono text-[11px] text-secondary">
           {events.length} call{events.length !== 1 ? "s" : ""}
           {pending > 0 && ` · ${pending} active`}
         </span>
@@ -77,9 +77,18 @@ export function RuntimeLogPanel({ events, runs, agentSlug, accentColor, onCollap
             type="button"
             onClick={onCollapse}
             aria-label="Collapse runtime"
-            className="shrink-0 rounded-md border border-white/[0.08] px-1.5 py-0.5 text-[10px] text-muted hover:text-primary"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[color:rgba(255,255,255,0.55)] bg-[color:rgba(255,255,255,0.16)] text-[color:var(--fg-1)] transition-colors hover:border-[color:rgba(255,255,255,0.85)] hover:bg-[color:rgba(255,255,255,0.24)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]"
           >
-            ›
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className="shrink-0">
+              <path
+                d="M6 3.5 10.5 8 6 12.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </button>
         )}
       </div>
@@ -94,7 +103,7 @@ export function RuntimeLogPanel({ events, runs, agentSlug, accentColor, onCollap
             const tools = toolsFor(run.id);
             return (
               <div key={run.id} className="space-y-2">
-                <div className="flex items-center gap-2 px-1 font-mono text-[10.5px]">
+                <div className="sticky top-0 z-10 -mx-1 flex items-center gap-2 bg-[color:var(--surface-canvas)] px-1 py-1 font-mono text-[11px]">
                   <span
                     aria-hidden
                     className={`h-1.5 w-1.5 shrink-0 rounded-full ${run.status === "running" ? "animate-pulse" : ""}`}

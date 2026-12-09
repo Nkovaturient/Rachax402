@@ -1,4 +1,5 @@
 import { SdgIcon } from "@/app/components/SdgIcon";
+import { GridMarker } from "@/app/components/ui/GridMarker";
 import type { SDGAgent } from "@/lib/data/types";
 
 export function ArenaCenterHero({ agent }: { agent: SDGAgent }) {
@@ -13,7 +14,7 @@ export function ArenaCenterHero({ agent }: { agent: SDGAgent }) {
 
   return (
     <div
-      className="relative flex h-full flex-col items-center justify-center overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.02] px-6 py-10 text-center"
+      className="relative flex h-full flex-col items-center justify-center overflow-hidden rounded-[var(--radius-md)] border border-[color:var(--rule)] bg-[color:var(--panel)] px-6 py-10 text-center"
       style={{ ["--agent-accent" as string]: agent.accentColor }}
     >
       <div
@@ -22,6 +23,13 @@ export function ArenaCenterHero({ agent }: { agent: SDGAgent }) {
         style={{
           background: `linear-gradient(90deg, transparent, ${agent.accentColor}, transparent)`,
         }}
+      />
+      <GridMarker
+        size={168}
+        seed={agent.number}
+        accent={agent.accentColor}
+        opacity={0.07}
+        className="pointer-events-none absolute -right-6 -bottom-8"
       />
       <svg
         viewBox="0 0 200 200"
@@ -39,7 +47,14 @@ export function ArenaCenterHero({ agent }: { agent: SDGAgent }) {
           strokeOpacity="0.3"
           strokeDasharray="2 8"
         />
-        <circle cx="100" cy="100" r="56" fill="none" stroke="rgba(246,240,228,0.1)" strokeWidth="0.75" />
+        <circle
+          cx="100"
+          cy="100"
+          r="56"
+          fill="none"
+          stroke="var(--rule)"
+          strokeWidth="0.75"
+        />
       </svg>
 
       <div className="relative flex flex-col items-center gap-4">

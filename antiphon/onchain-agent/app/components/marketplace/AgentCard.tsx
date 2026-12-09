@@ -15,7 +15,7 @@ export function AgentCard({
   return (
     <Link
       href={`/agent/${agent.slug}`}
-      className={`group relative flex h-full flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#0e0d0c] accent-rim accent-rim-hover agent-card-hover ${
+      className={`group relative flex h-full flex-col overflow-hidden rounded-xl border border-[color:var(--rule)] bg-[color:var(--surface-canvas)] accent-rim accent-rim-hover agent-card-hover ${
         isCompact ? "p-5" : "p-5"
       }`}
       style={{ ["--agent-accent" as string]: agent.accentColor }}
@@ -29,7 +29,7 @@ export function AgentCard({
       />
 
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
           SDG {id}
         </span>
         <span
@@ -59,7 +59,7 @@ export function AgentCard({
 
       <div className="mt-auto flex items-center justify-between gap-3 pt-5">
         {isCompact ? (
-          <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+          <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
             {agent.sdgTitle}
           </span>
         ) : (

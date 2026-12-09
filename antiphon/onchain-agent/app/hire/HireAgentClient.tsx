@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Eyebrow } from "@/app/components/ui/Eyebrow";
 import { x402Client, x402HTTPClient } from "@x402/core/client";
 import { ExactHederaScheme } from "@x402/hedera/exact/client";
 import { wrapFetchWithPayment } from "@x402/fetch";
@@ -84,7 +85,7 @@ export default function HireAgentClient() {
   return (
     <div className="m-auto w-full max-w-[36rem]">
       <div className="reveal surface-raised rounded-2xl p-6 transition-shadow duration-300 sm:p-8">
-        <p className="label-caps mb-3">One paid job</p>
+        <Eyebrow className="mb-3">One paid job</Eyebrow>
         <h1 className="font-display text-2xl font-medium tracking-tight text-primary sm:text-[1.7rem]">
           Hire Agent_A
         </h1>
@@ -97,7 +98,7 @@ export default function HireAgentClient() {
           {["0.4 HBAR", "Hedera Testnet", "x402", "HashScan receipt"].map((label) => (
             <li
               key={label}
-              className="rounded-full border border-white/[0.1] bg-white/[0.03] px-2.5 py-1 text-[11px] text-secondary transition-colors duration-200 hover:border-white/25 hover:text-primary"
+              className="chip transition-colors duration-200 hover:border-[color:var(--fg-3)] hover:text-primary"
             >
               {label}
             </li>
@@ -112,7 +113,7 @@ export default function HireAgentClient() {
           ].map(([title, body]) => (
             <li
               key={title}
-              className="rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-3 transition-colors duration-200 hover:border-white/20"
+              className="rounded-xl border border-[color:var(--rule)] bg-[color:var(--panel)] px-3 py-3 transition-colors duration-200 hover:border-[color:var(--rule-strong)]"
             >
               <p className="text-[12px] font-medium text-primary">{title}</p>
               <p className="mt-1 text-[11.5px] leading-relaxed text-muted">{body}</p>
@@ -120,7 +121,7 @@ export default function HireAgentClient() {
           ))}
         </ul>
 
-        <div className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-white/[0.09] bg-white/[0.03] px-4 py-3 text-[12px] text-secondary">
+        <div className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-[color:var(--rule)] bg-[color:var(--panel)] px-4 py-3 text-[12px] text-secondary">
           <span className="text-muted">Wallet</span>
           <span className="truncate font-mono text-[11px]">{accountId ?? "Not connected"}</span>
         </div>
@@ -154,13 +155,11 @@ export default function HireAgentClient() {
         )}
 
         {status === "error" && (
-          <p className="mt-4 rounded-lg border border-red-400/25 bg-red-400/[0.08] px-3 py-2 text-[12px] text-red-300">
-            {message}
-          </p>
+          <p className="status-danger mt-4 rounded-lg px-3 py-2 text-[12px]">{message}</p>
         )}
 
         {status === "success" && settlementTx && (
-          <div className="mt-4 rounded-lg border border-[#7ee2b8]/25 bg-[#7ee2b8]/[0.08] px-3 py-2 text-[12px] text-[#7ee2b8]">
+          <div className="status-success mt-4 rounded-lg px-3 py-2 text-[12px]">
             <p>Paid. {HIRE_PRICE_HBAR} HBAR settled to AgentA.</p>
             <a
               href={`https://hashscan.io/testnet/transaction/${settlementTx}`}
@@ -180,7 +179,7 @@ export default function HireAgentClient() {
         )}
 
         {jobResult ? (
-          <pre className="mt-4 max-h-64 overflow-auto rounded-lg border border-white/[0.09] bg-black/30 p-3 text-[11px] text-secondary">
+          <pre className="mt-4 max-h-64 overflow-auto rounded-lg border border-[color:var(--rule)] bg-[color:var(--panel)] p-3 text-[11px] text-secondary">
             {JSON.stringify(jobResult, null, 2)}
           </pre>
         ) : null}

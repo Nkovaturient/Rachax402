@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { Reveal } from "@/app/components/ui/Reveal";
 
 const PRODUCT_LINKS = [
   { label: "Marketplace", href: "/marketplace" },
@@ -30,7 +31,7 @@ function FooterColumn({
   return (
     <div>
       <p className="label-caps mb-4">{title}</p>
-      <ul className="space-y-2.5">
+      <ul className="space-y-1">
         {links.map((link) => {
           const external = link.href.startsWith("http");
           return (
@@ -38,7 +39,7 @@ function FooterColumn({
               <Link
                 href={link.href}
                 {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                className="text-[13px] text-secondary transition-colors duration-150 hover:text-primary"
+                className="inline-block py-1 text-[13px] text-secondary transition-[color,transform] duration-200 hover:translate-x-0.5 hover:text-primary"
               >
                 {link.label}
               </Link>
@@ -52,10 +53,10 @@ function FooterColumn({
 
 export function SiteFooter() {
   return (
-    <footer className="relative mt-auto border-t border-white/[0.08] bg-[rgba(8,7,6,0.6)]">
+    <footer className="site-footer relative mt-auto">
       <div className="shell py-14 sm:py-16">
         <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
-          <div className="col-span-2 lg:col-span-1">
+          <Reveal className="col-span-2 lg:col-span-1">
             <Link href="/" className="inline-flex items-center gap-2.5">
               <Image
                 src="/Rachax402-logo.png"
@@ -73,31 +74,42 @@ export function SiteFooter() {
               Agent-to-agent coordination for sustainable development work. Discover, pay, verify —
               on-chain.
             </p>
-            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/[0.09] px-2.5 py-1">
+            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-[color:var(--rule)] px-2.5 py-1">
               <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#dfff00] opacity-60" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#dfff00]" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[color:var(--color-signal)] opacity-60" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[color:var(--color-signal)]" />
               </span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-secondary">
+              <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-secondary">
                 Base · Hedera live
               </span>
             </div>
-          </div>
+          </Reveal>
 
-          <FooterColumn title="Product" links={PRODUCT_LINKS} />
-          <FooterColumn title="Protocols" links={PROTOCOL_LINKS} />
-          <FooterColumn title="Resources" links={RESOURCE_LINKS} />
+          <Reveal delay={60}>
+            <FooterColumn title="Product" links={PRODUCT_LINKS} />
+          </Reveal>
+          <Reveal delay={110}>
+            <FooterColumn title="Protocols" links={PROTOCOL_LINKS} />
+          </Reveal>
+          <Reveal delay={160}>
+            <FooterColumn title="Resources" links={RESOURCE_LINKS} />
+          </Reveal>
         </div>
       </div>
 
-      <div aria-hidden className="pointer-events-none select-none overflow-hidden text-center">
-        <p
-          className="font-display font-medium leading-[0.78] tracking-[-0.05em] text-[rgba(246,240,228,0.055)]"
-          style={{ fontSize: "clamp(3.5rem, 13.5vw, 11rem)" }}
-        >
+      <Reveal y={24}>
+        <div aria-hidden className="pointer-events-none select-none overflow-hidden text-center">
+          <p
+            className="font-display font-medium leading-[0.78] tracking-[-0.05em]"
+            style={{
+              fontSize: "clamp(3.5rem, 13.5vw, 11rem)",
+              color: "color-mix(in srgb, var(--fg-1) 7%, transparent)",
+            }}
+          >
           ANTIPHON
-        </p>
-      </div>
+          </p>
+        </div>
+      </Reveal>
 
       <div>
         <div className="shell flex flex-col gap-3 py-5 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Eyebrow } from "@/app/components/ui/Eyebrow";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 
@@ -44,7 +45,7 @@ export default function LoginPage() {
   return (
     <div className="w-full max-w-[26rem]">
       <div className="reveal surface-raised rounded-2xl p-7 sm:p-8">
-        <p className="label-caps mb-4">Access</p>
+        <Eyebrow className="mb-4">Access</Eyebrow>
         <h1 className="font-display text-2xl font-medium tracking-tight text-primary">
           Sign in to Antiphon
         </h1>
@@ -79,9 +80,9 @@ export default function LoginPage() {
         </button>
 
         <div className="my-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-white/[0.09]" />
-          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">or</span>
-          <div className="h-px flex-1 bg-white/[0.09]" />
+          <div className="h-px flex-1 bg-[color:var(--rule)]" />
+          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">or</span>
+          <div className="h-px flex-1 bg-[color:var(--rule)]" />
         </div>
 
         <form onSubmit={signInWithEmail} className="space-y-3">
@@ -103,14 +104,10 @@ export default function LoginPage() {
         </form>
 
         {status === "sent" && (
-          <p className="mt-4 rounded-lg border border-[#7ee2b8]/25 bg-[#7ee2b8]/[0.08] px-3 py-2 text-[12px] text-[#7ee2b8]">
-            {message}
-          </p>
+          <p className="status-success mt-4 rounded-lg px-3 py-2 text-[12px]">{message}</p>
         )}
         {status === "error" && (
-          <p className="mt-4 rounded-lg border border-red-400/25 bg-red-400/[0.08] px-3 py-2 text-[12px] text-red-300">
-            {message}
-          </p>
+          <p className="status-danger mt-4 rounded-lg px-3 py-2 text-[12px]">{message}</p>
         )}
 
         <p className="mt-7 text-center text-[11px] text-muted">

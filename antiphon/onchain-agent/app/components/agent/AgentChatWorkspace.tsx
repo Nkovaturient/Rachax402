@@ -50,16 +50,25 @@ export function AgentChatWorkspace({
   const [runtimeOpen, setRuntimeOpen] = useState(true);
   const [mobileRuntime, setMobileRuntime] = useState(false);
   const [animateRuntime, setAnimateRuntime] = useState(false);
+  const [desktop, setDesktop] = useState<boolean | null>(null);
 
   useEffect(() => {
     setRuntimeOpen(window.sessionStorage.getItem(RUNTIME_KEY) !== "0");
     setAnimateRuntime(true);
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setDesktop(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
   }, []);
 
   const setOpen = (next: boolean) => {
     setRuntimeOpen(next);
     window.sessionStorage.setItem(RUNTIME_KEY, next ? "1" : "0");
   };
+
+  const runtimeCollapsed =
+    desktop === null ? false : desktop ? !runtimeOpen : !mobileRuntime;
 
   const runtimePanel = (onCollapse: () => void) => (
     <RuntimeLogPanel
@@ -73,7 +82,7 @@ export function AgentChatWorkspace({
 
   return (
     <div className="relative flex h-full min-h-0 flex-1 flex-col gap-3 lg:flex-row">
-      <div className="flex min-h-[280px] min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#0e0d0c] lg:min-h-0">
+      <div className="flex min-h-[280px] min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-[color:var(--rule)] bg-[color:var(--surface-canvas)] lg:min-h-0">
         {authed === null ? (
           <div className="flex flex-grow items-center justify-center text-[13px] text-muted">
             Checking session…
@@ -91,7 +100,11 @@ export function AgentChatWorkspace({
             variant="workspace"
             accentColor={accentColor}
             conversationId={agentBindings.conversationId}
-            onShowRuntime={() => setMobileRuntime(true)}
+            onShowRuntime={() => {
+              if (window.matchMedia("(min-width: 1024px)").matches) setOpen(true);
+              else setMobileRuntime(true);
+            }}
+            runtimeCollapsed={runtimeCollapsed}
             className="h-full min-h-0 flex-grow"
           />
         ) : (
@@ -120,7 +133,7 @@ export function AgentChatWorkspace({
             type="button"
             onClick={() => setOpen(true)}
             aria-label="Expand runtime"
-            className="absolute inset-0 flex flex-col items-center gap-3 rounded-xl border border-white/[0.08] bg-[#0e0d0c] py-4"
+            className="absolute inset-0 flex flex-col items-center gap-3 rounded-xl border border-[color:var(--rule)] bg-[color:var(--surface-canvas)] py-4"
           >
             <span
               aria-hidden
@@ -128,7 +141,7 @@ export function AgentChatWorkspace({
               style={{ backgroundColor: accentColor }}
             />
             <span className="label-caps [writing-mode:vertical-rl]">Runtime</span>
-            <span className="font-mono text-[10px] text-muted">{agentBindings.runs.length}</span>
+            <span className="font-mono text-[11px] text-muted">{agentBindings.runs.length}</span>
           </button>
         )}
       </div>

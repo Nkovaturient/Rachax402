@@ -32,38 +32,38 @@ export function ToolLog({ events, agentSlug, compact }: Props) {
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center gap-2 rounded-t-lg border border-white/[0.09] bg-white/[0.03] px-3 py-2 text-left transition-colors hover:bg-white/[0.05]"
+        className="flex w-full items-center gap-2 rounded-t-lg border border-[color:var(--rule)] bg-[color:var(--panel)] px-3 py-2 text-left transition-colors hover:bg-[color:var(--surface-panel-strong)]"
       >
         <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#7ee2b8]" />
-        <span className="flex-1 font-mono text-[10px] text-secondary">
+        <span className="flex-1 font-mono text-[11px] text-secondary">
           {label}
           <span className="ml-2 text-muted">
             {events.length} call{events.length !== 1 && "s"}
             {pending > 0 && <span className="ml-1 text-[#dfff00]/80">· {pending} running</span>}
           </span>
         </span>
-        <span className="text-[9px] text-muted">{expanded ? "▾" : "▸"}</span>
+        <span className="text-[11px] text-muted">{expanded ? "▾" : "▸"}</span>
       </button>
 
       {expanded && (
-        <div className="max-h-72 min-h-24 overflow-y-auto rounded-b-lg border border-t-0 border-white/[0.09] bg-[#0b0a09]">
+        <div className="max-h-72 min-h-24 overflow-y-auto rounded-b-lg border border-t-0 border-[color:var(--rule)] bg-[color:var(--surface-canvas)]">
           <div className="space-y-2 px-3 py-2.5">
             {events.map((e, i) => (
-              <div key={i} className="rounded-md border border-white/[0.06] bg-white/[0.02] px-3 py-2">
+              <div key={i} className="rounded-md border border-[color:var(--rule-faint)] bg-[color:var(--panel)] px-3 py-2">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
                   {e.status === "pending" ? (
                     <span className="shrink-0 animate-pulse text-[11px] text-[#dfff00]/70">⟳</span>
                   ) : (
                     <span className="shrink-0 text-[11px] text-[#7ee2b8]">✓</span>
                   )}
-                  <span className="shrink-0 font-mono text-[10.5px] font-medium text-[#b39dfa]">
+                  <span className="shrink-0 font-mono text-[11px] font-medium text-[#b39dfa]">
                     {e.tool}
                   </span>
                   {e.durationMs != null && e.status === "done" && (
-                    <span className="font-mono text-[9.5px] text-muted">{e.durationMs}ms</span>
+                    <span className="font-mono text-[11px] text-muted">{e.durationMs}ms</span>
                   )}
                 </div>
-                <div className="whitespace-pre-wrap break-all font-mono text-[10.5px] leading-relaxed text-secondary">
+                <div className="whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-secondary">
                   {e.status === "pending"
                     ? e.query
                       ? `q: ${e.query}…`

@@ -55,8 +55,8 @@ export function AgentAArena() {
   }, []);
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-4rem)] w-full max-w-[min(1400px,96vw)] flex-col px-4 py-4 sm:px-6">
-      <div className="mb-3 flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+    <div className="mx-auto flex h-[calc(100dvh-4rem)] w-full max-w-[min(1400px,96vw)] flex-col px-4 py-4 sm:px-6">
+      <div className="mb-3 flex shrink-0 items-center justify-between gap-3 border-b border-[color:var(--rule)] pb-3">
         <div className="min-w-0">
           <p className="label-caps mb-1">Orchestrator</p>
           <h1 className="font-display text-[17px] font-medium tracking-tight text-primary">

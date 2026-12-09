@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { SiteHeader } from "@/app/components/SiteHeader";
 import { SiteFooter } from "@/app/components/SiteFooter";
+import { Eyebrow } from "@/app/components/ui/Eyebrow";
 
 export default function NotFound() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="shell flex flex-grow flex-col items-start justify-center py-24">
-        <p className="label-caps mb-5">Error 404</p>
+        <Eyebrow className="mb-5">Error 404</Eyebrow>
         <h1 className="type-display max-w-[16ch] text-primary">
           No such <span className="serif-italic">route</span>.
         </h1>
